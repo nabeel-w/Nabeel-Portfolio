@@ -4,3 +4,6 @@ allowBuilds:
   prisma: true
   sharp: true
   unrs-resolver: true
+overrides:
+  # Comes with better-auth and is never loaded here. Older versions have a security hole
+  mysql2: ">=3.25.0"
