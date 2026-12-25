@@ -89,6 +89,19 @@ describe("savePost", () => {
     expect(post.update).not.toHaveBeenCalled();
   });
 
+  it("publishes only when every picture and the cover are described, but saves drafts either way", async () => {
+    const asset = { findUnique: vi.fn().mockResolvedValue({ alt: " " }) };
+    requireAdmin.mockResolvedValue({ db: { post, asset }, user: { id: "u1" } });
+    const body = '![](/media/a.webp "10x10")\n\n`![](code)`';
+    expect((await actions.savePost(null, form({ ...edit, body, intent: "publish" })))?.errors?.body).toContain("A picture");
+    const covered = { ...edit, body: "![A cat](/media/a.webp)", coverId: "c1", intent: "publish" };
+    expect((await actions.savePost(null, form(covered)))?.message).toContain("cover");
+    expect(post.update).not.toHaveBeenCalled();
+    asset.findUnique.mockResolvedValue({ alt: "A cat" });
+    expect((await actions.savePost(null, form(covered)))?.ok).toBe(true);
+    expect((await actions.savePost(null, form({ ...edit, body })))?.ok).toBe(true);
+  });
+
   it("makes an address from the title of a new post", async () => {
     await expect(actions.savePost(null, form({ title: "Grüße aus Ilmenau!", body: "" }))).rejects.toThrow("redirect /admin/posts/new1");
     expect(post.create.mock.calls[0][0].data).toMatchObject({ slug: "grusse-aus-ilmenau", publishedAt: null });

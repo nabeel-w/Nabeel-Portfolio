@@ -5,6 +5,7 @@ import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { LibraryImage } from "@/features/admin/actions";
 import { cn } from "@/lib/utils";
+import { ImageSearch } from "./image-search";
 import { sendImage } from "./upload";
 
 export function UploadButton({ onDone, multiple }: { onDone?: (image: LibraryImage) => void; multiple?: boolean }) {
@@ -58,22 +59,29 @@ export function ImageGrid({
 }) {
   if (!images.length) return <p className="text-muted-foreground">Nothing uploaded yet.</p>;
   return (
-    <ul className="grid max-h-80 grid-cols-2 gap-3 overflow-y-auto p-1 sm:grid-cols-4 lg:grid-cols-6">
-      {images.map((image) => (
-        <li key={image.id}>
-          <button
-            type="button"
-            aria-pressed={selected === image.id}
-            aria-label={image.alt || image.filename}
-            onClick={() => onPick(image)}
-            className={cn("block w-full rounded-md border-2 border-transparent bg-card p-1", selected === image.id && "border-accent-ink")}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={thumb(image)} alt="" loading="lazy" className="aspect-[4/3] w-full object-contain" />
-          </button>
-        </li>
-      ))}
-    </ul>
+    <ImageSearch images={images}>
+      {(found) => (
+        <ul className="grid max-h-80 grid-cols-2 gap-3 overflow-y-auto p-1 sm:grid-cols-4 lg:grid-cols-6">
+          {found.map((image) => (
+            <li key={image.id}>
+              <button
+                type="button"
+                aria-pressed={selected === image.id}
+                aria-label={image.alt || image.filename}
+                onClick={() => onPick(image)}
+                className={cn(
+                  "block w-full rounded-md border-2 border-transparent bg-card p-1",
+                  selected === image.id && "border-accent-ink",
+                )}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={thumb(image)} alt="" loading="lazy" className="aspect-[4/3] w-full object-contain" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </ImageSearch>
   );
 }
 

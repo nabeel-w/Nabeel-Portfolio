@@ -20,12 +20,18 @@ describe("Markdown", () => {
     expect(screen.getByText("click").getAttribute("href") ?? "").not.toContain("javascript");
   });
 
-  it("puts pictures in a figure with a caption, not in a paragraph", () => {
+  it("puts pictures in a figure with a caption, and lets people stop the moving ones", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
     const { container } = render(<Markdown>{'![A cat](/cat-anim.webp "300x200 My cat")'}</Markdown>);
     expect(screen.getByAltText("A cat")).toHaveAttribute("width", "300");
     expect(screen.getByText("My cat").tagName).toBe("FIGCAPTION");
     expect(container.querySelector("p figure")).toBeNull();
     expect(container.querySelector("source")).toHaveAttribute("srcset", "/cat-still.webp");
+    fireEvent.click(screen.getByRole("button", { name: "Pause: A cat" }));
+    expect(screen.getByAltText("A cat")).toHaveAttribute("src", "/cat-still.webp");
+    expect(container.querySelector("source")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Play: A cat" }));
+    expect(screen.getByAltText("A cat")).toHaveAttribute("src", "/cat-anim.webp");
   });
 
   it("gives headings the ids that the contents list links to", () => {

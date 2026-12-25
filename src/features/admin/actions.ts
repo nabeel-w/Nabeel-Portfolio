@@ -4,9 +4,11 @@ import { randomBytes } from "node:crypto";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import type { z } from "zod";
+import type { PrismaClient } from "@/generated/prisma/client";
 import { invalidate } from "@/features/content/invalidate";
 import { processImage, UploadError } from "@/features/media/process";
 import { deleteMedia, mediaUrl, writeMedia } from "@/features/media/storage";
+import { picturesWithoutAlt } from "@/lib/pictures";
 import { readingMinutes } from "@/lib/reading";
 import { requireAdmin } from "@/lib/session";
 import { slugify } from "@/lib/slug";
@@ -46,12 +48,26 @@ const savedMessage = (intent: string, live: boolean) =>
         ? "Draft saved. The text on the site stays the same until you publish."
         : "Draft saved.";
 
+/** Pictures need words before they go live, for people who can't see them. */
+async function missingDescription(db: PrismaClient, { body, coverId }: { body: string; coverId: string | null }): Promise<ActionState> {
+  const count = picturesWithoutAlt(body);
+  if (count) {
+    const what = count === 1 ? "A picture in the text has" : `${count} pictures in the text have`;
+    return failed("Not published yet. Describe every picture first.", { body: `${what} no description. Click a picture to add one.` });
+  }
+  const cover = coverId ? await db.asset.findUnique({ where: { id: coverId }, select: { alt: true } }) : null;
+  return cover && !cover.alt.trim() ? failed("Not published yet. The cover has no description. Add one under Images.") : null;
+}
+
 export async function savePost(_previous: ActionState, form: FormData): Promise<ActionState> {
   const { db, user } = await requireAdmin();
   const parsed = postSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return invalid(parsed.error);
   const { id, version, intent, slug: wanted, publishedAt, ...fields } = parsed.data;
   if (intent === "publish" && !fields.body.trim()) return failed("Write something before you publish.", { body: "The post is empty" });
+
+  const undescribed = intent === "publish" && (await missingDescription(db, fields));
+  if (undescribed) return undescribed;
 
   const current = id ? await db.post.findUnique({ where: { id } }) : null;
   if (id && (!current || current.updatedAt.toISOString() !== version)) return failed(STALE);
@@ -101,6 +117,9 @@ export async function saveProject(_previous: ActionState, form: FormData): Promi
   const parsed = projectSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return invalid(parsed.error);
   const { id, version, intent, slug: wanted, technologies, ...fields } = parsed.data;
+
+  const undescribed = intent === "publish" && (await missingDescription(db, fields));
+  if (undescribed) return undescribed;
 
   const current = id ? await db.project.findUnique({ where: { id } }) : null;
   if (id && (!current || current.updatedAt.toISOString() !== version)) return failed(STALE);
@@ -206,6 +225,7 @@ export async function uploadImage(form: FormData): Promise<UploadResult> {
         bytes: image.data.byteLength,
         width: image.width,
         height: image.height,
+        blurDataUrl: image.blur,
       },
     });
     refresh();
