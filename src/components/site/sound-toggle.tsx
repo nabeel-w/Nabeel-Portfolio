@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { useUi } from "@/i18n/provider";
 import { key, strum } from "@/lib/sound";
 
 const KEY = "sound";
@@ -19,6 +20,7 @@ const subscribe = (changed: () => void) => {
 
 /** Off until someone asks for it. Then links, buttons and typing sound like a typewriter. */
 export function SoundToggle() {
+  const { sound } = useUi();
   const on = useSyncExternalStore(subscribe, read, () => false);
 
   useEffect(() => {
@@ -45,7 +47,8 @@ export function SoundToggle() {
 
   return (
     <button type="button" onClick={toggle} aria-pressed={on} className="text-link cursor-pointer">
-      Sound<span aria-hidden="true">: {on ? "on" : "off"}</span>
+      {sound.label}
+      <span aria-hidden="true">: {on ? sound.on : sound.off}</span>
     </button>
   );
 }

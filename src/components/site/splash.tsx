@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useUi } from "@/i18n/provider";
 
-/** Each line is a real step: the lettering, the character's picture, then the 3D scene. */
-const LINES = ["Threading the typewriter", "Combing the curls", "Making it rain", "Ready"];
+/** The lettering, the character's picture and the 3D scene. Each has its line in i18n/ui.ts, and the last line says it is ready. */
+const STEPS = 3;
 const BEAT = 380;
 const LONGEST = 3000;
 
@@ -16,10 +17,11 @@ const decide = `try{var s=document.getElementById("splash");if(!sessionStorage.g
 export function Splash() {
   const ref = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(0);
+  const { splash } = useUi();
 
   useEffect(() => {
-    const splash = ref.current;
-    if (!splash || splash.hidden) return;
+    const screen = ref.current;
+    if (!screen || screen.hidden) return;
     const controller = new AbortController();
     const { signal } = controller;
     let loaded = 0;
@@ -28,9 +30,9 @@ export function Splash() {
 
     const finish = () => {
       controller.abort();
-      splash.dataset.leaving = "";
+      screen.dataset.leaving = "";
       document.dispatchEvent(new Event("splash-done"));
-      hide = setTimeout(() => (splash.hidden = true), 700);
+      hide = setTimeout(() => (screen.hidden = true), 700);
     };
     const step = () => void loaded++;
     document.fonts.ready.then(step, step);
@@ -41,7 +43,7 @@ export function Splash() {
 
     // One line at a time, so a fast connection still gets a moment of running instead of a flicker
     const ticker = setInterval(() => {
-      if (beat === LINES.length - 1) finish();
+      if (beat === STEPS) finish();
       else if (beat < loaded) setShown(++beat);
     }, BEAT);
     const limit = setTimeout(finish, LONGEST);
@@ -62,10 +64,10 @@ export function Splash() {
       <div ref={ref} id="splash" hidden suppressHydrationWarning aria-hidden="true" className="splash room">
         <div className="splash-runner" />
         <div className="splash-floor" />
-        <p className="mt-10 font-display text-2xl">Loading stage 1</p>
-        <div className="splash-bar" style={{ "--done": shown / (LINES.length - 1) } as React.CSSProperties} />
-        <p className="mt-4 text-muted-foreground">{LINES[shown]}</p>
-        <p className="absolute bottom-8 text-base text-muted-foreground">Press anything to skip</p>
+        <p className="mt-10 font-display text-2xl">{splash.title}</p>
+        <div className="loading-bar" style={{ "--done": shown / STEPS } as React.CSSProperties} />
+        <p className="mt-4 text-muted-foreground">{splash.lines[shown]}</p>
+        <p className="absolute bottom-8 text-base text-muted-foreground">{splash.skip}</p>
       </div>
       <script dangerouslySetInnerHTML={{ __html: decide }} />
     </>

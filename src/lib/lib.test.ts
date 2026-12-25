@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { localPath } from "@/i18n/locale";
 import { longDate, longDateTime, period } from "./dates";
 import { readingMinutes } from "./reading";
 import { siteUrl } from "./site-url";
@@ -11,6 +12,16 @@ describe("period", () => {
     expect(period(sep, sep)).toMatch(/^Sept? 2025$/);
     expect(period(null, null)).toBeNull();
   });
+});
+
+it("writes dates and periods in German", () => {
+  expect(longDate("2026-09-29T02:05:38Z", "de")).toBe("29. September 2026");
+  expect(period(new Date("2025-09-01"), null, "de")).toBe("Sept. 2025 bis heute");
+});
+
+it("puts German addresses under /de", () => {
+  expect(["/", "/blog", "/#contact"].map((path) => localPath("de", path))).toEqual(["/de", "/de/blog", "/de#contact"]);
+  expect(localPath("en", "/#contact")).toBe("/#contact");
 });
 
 it("dates posts by the author's clock, not the server's", () => {

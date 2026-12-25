@@ -1,6 +1,7 @@
 "use client";
 
 import { type CSSProperties, useState, useSyncExternalStore } from "react";
+import { useUi } from "@/i18n/provider";
 
 const query = "(prefers-reduced-motion: reduce)";
 const subscribe = (changed: () => void) => {
@@ -18,6 +19,7 @@ export function MovingPicture({ src, still, alt, style, ...rest }: Props) {
     () => matchMedia(query).matches,
     () => false,
   );
+  const { picture } = useUi();
   const [choice, setChoice] = useState<boolean | null>(null);
   const playing = choice ?? !calm;
   return (
@@ -33,7 +35,7 @@ export function MovingPicture({ src, still, alt, style, ...rest }: Props) {
         onClick={() => setChoice(!playing)}
         className="absolute right-2 bottom-2 min-h-11 cursor-pointer rounded-md bg-ink px-4 text-base text-paper underline-offset-4 hover:underline"
       >
-        {playing ? "Pause" : "Play"}
+        {playing ? picture.pause : picture.play}
         <span className="sr-only">: {alt}</span>
       </button>
     </div>

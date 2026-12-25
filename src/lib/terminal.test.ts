@@ -7,6 +7,7 @@ describe("terminal", () => {
     expect(run("cd /blog").go).toBe("/blog");
     expect(run("  ABOUT ").go).toBe("/about");
     expect(run("sudo hire nabeel").go).toBe("/#contact");
+    expect(run("cd contact", "de")).toEqual({ lines: ["Öffne contact …"], go: "/de#contact" });
   });
 
   it("answers nonsense without going anywhere", () => {

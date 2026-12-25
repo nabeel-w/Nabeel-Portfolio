@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { postGerman, projectGerman, siteGerman, stageGerman } from "@/features/content/german";
 
 const text = (max: number) =>
   z
@@ -31,6 +32,7 @@ const record = { id: text(40), version: text(40), intent: z.enum(["save", "publi
 
 export const postSchema = z.object({
   ...record,
+  german: postGerman.optional(),
   title: required(140, "Give the post a title"),
   slug,
   excerpt: text(200),
@@ -46,6 +48,7 @@ export const postSchema = z.object({
 export const projectSchema = z
   .object({
     ...record,
+    german: projectGerman.optional(),
     title: required(120, "Give the project a name"),
     slug,
     tagline: text(120),
@@ -78,6 +81,7 @@ export const milestoneSchema = z
   .object({
     id: text(40),
     kind: z.enum(["WORK", "EDUCATION", "PLACE"]),
+    german: stageGerman.optional(),
     title: required(140, "Say what this was"),
     organisation: text(120),
     city: text(80),
@@ -91,6 +95,7 @@ export const milestoneSchema = z
   .refine(endsAfterStart, endError);
 
 export const settingsSchema = z.object({
+  german: siteGerman.optional(),
   name: required(80, "Your name can't be empty"),
   role: required(80, "Your job title can't be empty"),
   location: text(80),

@@ -1,5 +1,7 @@
 import type { Thing, WithContext } from "schema-dts";
 import type { PostPage, ProjectPage, Site, Stage } from "@/features/content/queries";
+import { type Locale, localPath } from "@/i18n/locale";
+import { pages } from "@/i18n/pages";
 import { siteUrl } from "@/lib/site-url";
 
 /** `<` is escaped so content can never close the script element. */
@@ -31,37 +33,56 @@ export function siteGraph(site: Site, stages: Stage[]) {
         knowsAbout: ["TypeScript", "Next.js", "PostgreSQL", "AI agents", "Document redaction", "Privacy engineering"],
         sameAs: site.socials.map((s) => s.url),
       },
-      { "@type": "WebSite", "@id": siteUrl("/#website"), url: siteUrl("/"), name: site.name, publisher: { "@id": personId } },
+      {
+        "@type": "WebSite",
+        "@id": siteUrl("/#website"),
+        url: siteUrl("/"),
+        name: site.name,
+        inLanguage: ["en", "de"],
+        publisher: { "@id": personId },
+      },
     ],
   };
 }
 
-const crumbs = (items: [name: string, path: string][]) => ({
+const localUrl = (locale: Locale, path: string) => siteUrl(localPath(locale, path));
+
+/** The way from the start page to this one. */
+const crumbs = (locale: Locale, ...items: [name: string, path: string][]) => ({
   "@type": "BreadcrumbList",
-  itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: siteUrl(path) })),
+  itemListElement: [[locale === "de" ? "Startseite" : "Home", "/"] as const, ...items].map(([name, path], i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name,
+    item: localUrl(locale, path),
+  })),
 });
 
-export function profileGraph(site: Site) {
+export function profileGraph(site: Site, locale: Locale) {
   return {
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "ProfilePage", name: `About ${site.name}`, url: siteUrl("/about"), mainEntity: { "@id": personId } },
-      crumbs([
-        ["Home", "/"],
-        ["About", "/about"],
-      ]),
+      {
+        "@type": "ProfilePage",
+        name: pages[locale].about.shareTitle,
+        url: localUrl(locale, "/about"),
+        inLanguage: locale,
+        mainEntity: { "@id": personId },
+      },
+      crumbs(locale, [pages[locale].about.title, "/about"]),
     ],
   };
 }
 
-export function blogGraph(posts: PostPage[]) {
+export function blogGraph(posts: PostPage[], locale: Locale) {
   return {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "CollectionPage",
         name: "Blog",
-        url: siteUrl("/blog"),
+        url: localUrl(locale, "/blog"),
+        inLanguage: locale,
         author: { "@id": personId },
         mainEntity: {
           "@type": "ItemList",
@@ -69,19 +90,16 @@ export function blogGraph(posts: PostPage[]) {
             "@type": "ListItem",
             position: i + 1,
             name: post.title,
-            url: siteUrl(`/blog/${post.slug}`),
+            url: localUrl(post.lang, `/blog/${post.slug}`),
           })),
         },
       },
-      crumbs([
-        ["Home", "/"],
-        ["Blog", "/blog"],
-      ]),
+      crumbs(locale, ["Blog", "/blog"]),
     ],
   };
 }
 
-export function projectGraph(project: ProjectPage) {
+export function projectGraph(project: ProjectPage, locale: Locale) {
   const path = `/work/${project.slug}`;
   return {
     "@context": "https://schema.org",
@@ -90,20 +108,18 @@ export function projectGraph(project: ProjectPage) {
         "@type": "SoftwareSourceCode",
         name: project.title,
         description: project.summary,
-        url: siteUrl(path),
+        url: localUrl(locale, path),
+        inLanguage: locale,
         author: { "@id": personId },
         keywords: project.technologies.join(", "),
         ...(project.repoUrl && { codeRepository: project.repoUrl }),
       },
-      crumbs([
-        ["Home", "/"],
-        [project.title, path],
-      ]),
+      crumbs(locale, [project.title, path]),
     ],
   };
 }
 
-export function postGraph(post: PostPage) {
+export function postGraph(post: PostPage, locale: Locale) {
   const path = `/blog/${post.slug}`;
   return {
     "@context": "https://schema.org",
@@ -114,16 +130,13 @@ export function postGraph(post: PostPage) {
         description: post.excerpt,
         datePublished: post.publishedAt,
         dateModified: post.updatedAt,
-        url: siteUrl(path),
-        mainEntityOfPage: siteUrl(path),
-        image: siteUrl(`/og${path}`),
+        url: localUrl(locale, path),
+        inLanguage: locale,
+        mainEntityOfPage: localUrl(locale, path),
+        image: siteUrl(`/og${localPath(locale, path)}`),
         author: { "@type": "Person", "@id": personId, name: "Nabeel Wasif", url: siteUrl("/") },
       },
-      crumbs([
-        ["Home", "/"],
-        ["Blog", "/blog"],
-        [post.title, path],
-      ]),
+      crumbs(locale, ["Blog", "/blog"], [post.title, path]),
     ],
   };
 }

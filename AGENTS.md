@@ -26,6 +26,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - `tmp/` holds the owner's photos and must never be committed.
 - Every admin page and every export of `features/admin/actions.ts` starts with `requireAdmin()`. `proxy.ts` is only a shortcut. The access test fails if an action forgets.
 - Post bodies are Markdown. The editor (`components/admin/rich-text.tsx`) may only offer what Markdown can store, and `editor.test.tsx` proves existing posts survive a round trip.
+- Two languages: English at the root, German under `/de`, each with its own root layout (`app/(en)`, `app/(de)`). Page bodies live once in `src/views` and take a `locale`. Texts are in `src/i18n` (`ui.ts` for client components, `pages.ts` for the server); build addresses with `localPath`.
+- German content is JSON beside the English fields (`features/content/german.ts`). A post or project without a complete German version links to the English page. German uses "du".
 - Visits are saved only through `recordEvent`, which skips opt-outs, bots and anything but the live site. If it stores something new, update `/privacy` in the same change.
 - Browser tests live in `e2e/` and run on the production build (`pnpm build`, then `pnpm test:e2e`). They must never write, because local runs share the live database.
 - The splash (`components/site/splash.tsx`) starts hidden in the HTML and an inline script reveals it, so the page never depends on it.

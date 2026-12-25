@@ -5,9 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useLocale, useUi } from "@/i18n/provider";
 import { sendMessage } from "@/features/contact/actions";
 
 export function ContactForm() {
+  const locale = useLocale();
+  const text = useUi().contact;
   const [state, action, pending] = useActionState(sendMessage, null);
   const form = useRef<HTMLFormElement>(null);
   const done = useRef<HTMLParagraphElement>(null);
@@ -42,16 +45,17 @@ export function ContactForm() {
   return (
     <form ref={form} action={action} noValidate className="grid max-w-[34rem] gap-6">
       <div className="grid gap-6 sm:grid-cols-2">
-        <Shell label="Name" {...name.shell}>
+        <Shell label={text.name} {...name.shell}>
           <Input autoComplete="name" className="h-12 text-base md:text-base" {...name.control} />
         </Shell>
-        <Shell label="Email" {...email.shell}>
+        <Shell label={text.email} {...email.shell}>
           <Input type="email" autoComplete="email" className="h-12 text-base md:text-base" {...email.control} />
         </Shell>
       </div>
-      <Shell label="Message" {...message.shell}>
+      <Shell label={text.message} {...message.shell}>
         <Textarea rows={5} className="min-h-32 text-base md:text-base" {...message.control} />
       </Shell>
+      <input type="hidden" name="locale" value={locale} />
       <div aria-hidden="true" className="absolute -left-[9999px]">
         <label>
           Leave this empty
@@ -60,7 +64,7 @@ export function ContactForm() {
       </div>
       <div className="flex flex-wrap items-center gap-5">
         <Button type="submit" disabled={pending} className="h-13 px-7 pt-1 font-display text-lg">
-          {pending ? "Sending…" : "Send it"}
+          {pending ? text.sending : text.send}
         </Button>
         <p role="status">{!pending && state?.message}</p>
       </div>

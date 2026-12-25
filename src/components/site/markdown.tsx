@@ -4,11 +4,13 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
+import type { Locale } from "@/i18n/locale";
+import { ui } from "@/i18n/ui";
 import { parseImageTitle } from "@/lib/image-title";
 import { CodeBlock } from "./code-block";
 import { MovingPicture } from "./moving-picture";
 
-function Picture({ src, alt, title }: { src: string; alt: string; title?: string }) {
+function Picture({ src, alt, title, locale }: { src: string; alt: string; title?: string; locale: Locale }) {
   const { width, height, caption } = parseImageTitle(title);
   const animated = src.endsWith("-anim.webp");
   return (
@@ -28,7 +30,7 @@ function Picture({ src, alt, title }: { src: string; alt: string; title?: string
           className="h-auto w-full"
         />
       ) : (
-        <a href={src} aria-label={`Open full size: ${alt}`}>
+        <a href={src} aria-label={`${ui[locale].picture.open}: ${alt}`}>
           <Image
             src={src}
             alt={alt}
@@ -46,7 +48,7 @@ function Picture({ src, alt, title }: { src: string; alt: string; title?: string
   );
 }
 
-const components: Components = {
+const componentsFor = (locale: Locale): Components => ({
   // Pictures become figures, which may not sit inside a paragraph
   p({ node, children }) {
     const only = node?.children.length === 1 ? node.children[0] : undefined;
@@ -54,7 +56,7 @@ const components: Components = {
     return <p>{children}</p>;
   },
   img({ src, alt, title }) {
-    return typeof src === "string" ? <Picture src={src} alt={alt ?? ""} title={title} /> : null;
+    return typeof src === "string" ? <Picture src={src} alt={alt ?? ""} title={title} locale={locale} /> : null;
   },
   pre({ children }) {
     return <CodeBlock>{children}</CodeBlock>;
@@ -67,13 +69,14 @@ const components: Components = {
       </a>
     );
   },
-};
+});
+const components = { en: componentsFor("en"), de: componentsFor("de") };
 
 /** Raw HTML in the source is never rendered. */
-export function Markdown({ children }: { children: string }) {
+export function Markdown({ children, locale = "en" }: { children: string; locale?: Locale }) {
   return (
     <div className="prose-room">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSlug, rehypeHighlight]} components={components}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSlug, rehypeHighlight]} components={components[locale]}>
         {children}
       </ReactMarkdown>
     </div>

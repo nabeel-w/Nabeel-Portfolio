@@ -1,0 +1,116 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ReadingPage } from "@/components/site/reading-page";
+import { shareMetadata } from "@/features/seo/share";
+import type { Locale } from "@/i18n/locale";
+import { pages } from "@/i18n/pages";
+
+const leads: Record<Locale, string> = {
+  en: "What this site keeps about you, which is very little, and for how long.",
+  de: "Was diese Seite über dich speichert, nämlich sehr wenig, und wie lange.",
+};
+
+export function privacyMetadata(locale: Locale): Metadata {
+  const [title, description] = [pages[locale].privacy, leads[locale]];
+  return { title, description, ...shareMetadata({ locale, path: "/privacy", title, description }) };
+}
+
+/** Both languages must say the same. Change them together. */
+export function PrivacyView({ locale }: { locale: Locale }) {
+  return (
+    <ReadingPage title={pages[locale].privacy} lead={leads[locale]} locale={locale} path="/privacy">
+      {locale === "de" ? <German /> : <English />}
+    </ReadingPage>
+  );
+}
+
+function English() {
+  return (
+    <div className="prose-room">
+      <h2>When you visit</h2>
+      <p>
+        This site sets no cookies for visitors, shows no adverts and uses no tracking service. I count visits myself, to see what people
+        read. For each page view I keep:
+      </p>
+      <ul>
+        <li>the page and the time</li>
+        <li>the name of the website you came from, not the exact page</li>
+        <li>your country and whether you use a phone, tablet or computer</li>
+        <li>a scrambled code made from your internet address and browser</li>
+      </ul>
+      <p>
+        The code changes every day, so I can&rsquo;t follow anyone from one day to the next. Your address itself is not saved. I also count
+        links you follow to other sites and posts read to the end.
+      </p>
+      <p>
+        Single visits are deleted after 90 days. After that only daily totals are left. If your browser sends a &ldquo;Do Not Track&rdquo;
+        or Global Privacy Control signal, nothing is counted.
+      </p>
+      <p>
+        Your browser remembers that the loading screen has played until you close the tab, and that you turned the sound on until you turn
+        it off. Those notes never leave your device.
+      </p>
+      <h2>When you write to me</h2>
+      <p>
+        The contact form saves your name, email address and message so I can answer you. Nobody else gets them. I keep a message until I
+        delete it, and I will delete yours sooner if you ask. To hold back spam, a scrambled form of your internet address is also kept for
+        up to two days.
+      </p>
+      <h2>Who runs the machines</h2>
+      <p>
+        The site is hosted by Vercel, which handles every request and keeps short-lived technical logs that can include internet addresses.
+        The database is with Neon, in Frankfurt.
+      </p>
+      <h2>Questions</h2>
+      <p>
+        Ask through the <Link href="/#contact">contact form</Link>. That includes asking what I hold about you, or asking me to delete it.
+      </p>
+    </div>
+  );
+}
+
+function German() {
+  return (
+    <div className="prose-room">
+      <h2>Wenn du die Seite besuchst</h2>
+      <p>
+        Diese Seite setzt bei Besuchern keine Cookies, zeigt keine Werbung und nutzt keinen Tracking-Dienst. Ich zähle die Besuche selbst,
+        um zu sehen, was gelesen wird. Zu jedem Seitenaufruf speichere ich:
+      </p>
+      <ul>
+        <li>die Seite und die Uhrzeit</li>
+        <li>den Namen der Website, von der du kommst, aber nicht die genaue Seite</li>
+        <li>dein Land und ob du ein Handy, ein Tablet oder einen Computer benutzt</li>
+        <li>einen unkenntlich gemachten Code aus deiner Internetadresse und deinem Browser</li>
+      </ul>
+      <p>
+        Der Code ändert sich jeden Tag, ich kann also niemanden von einem Tag zum nächsten verfolgen. Deine Adresse selbst wird nicht
+        gespeichert. Außerdem zähle ich, welchen Links zu anderen Websites du folgst und welche Beiträge bis zum Ende gelesen werden.
+      </p>
+      <p>
+        Einzelne Besuche werden nach 90 Tagen gelöscht. Danach bleiben nur Tagessummen übrig. Sendet dein Browser ein Signal wie „Do Not
+        Track“ oder Global Privacy Control, wird nichts gezählt.
+      </p>
+      <p>
+        Dein Browser merkt sich, dass der Ladebildschirm schon lief, bis du den Tab schließt, und dass du den Ton eingeschaltet hast, bis du
+        ihn wieder ausschaltest. Diese Notizen verlassen dein Gerät nie.
+      </p>
+      <h2>Wenn du mir schreibst</h2>
+      <p>
+        Das Kontaktformular speichert deinen Namen, deine E-Mail-Adresse und deine Nachricht, damit ich dir antworten kann. Sonst bekommt
+        sie niemand. Ich behalte eine Nachricht, bis ich sie lösche, und auf deinen Wunsch lösche ich sie früher. Zum Schutz vor Spam wird
+        außerdem bis zu zwei Tage lang eine unkenntlich gemachte Form deiner Internetadresse aufbewahrt.
+      </p>
+      <h2>Wer die Technik betreibt</h2>
+      <p>
+        Die Seite läuft bei Vercel. Vercel verarbeitet jede Anfrage und führt kurzlebige technische Protokolle, die Internetadressen
+        enthalten können. Die Datenbank liegt bei Neon in Frankfurt.
+      </p>
+      <h2>Fragen</h2>
+      <p>
+        Schreib mir über das <Link href="/de#contact">Kontaktformular</Link>, auch wenn du wissen möchtest, was ich über dich gespeichert
+        habe, oder wenn ich es löschen soll.
+      </p>
+    </div>
+  );
+}

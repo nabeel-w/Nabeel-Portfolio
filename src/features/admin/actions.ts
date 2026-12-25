@@ -4,7 +4,8 @@ import { randomBytes } from "node:crypto";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import type { z } from "zod";
-import type { PrismaClient } from "@/generated/prisma/client";
+import { Prisma, type PrismaClient } from "@/generated/prisma/client";
+import { germanFields, isBlank, isComplete, needed } from "@/features/content/german";
 import { invalidate } from "@/features/content/invalidate";
 import { processImage, UploadError } from "@/features/media/process";
 import { deleteMedia, mediaUrl, writeMedia } from "@/features/media/storage";
@@ -23,6 +24,19 @@ function invalid(error: z.ZodError): ActionState {
   const errors: Record<string, string> = {};
   for (const issue of error.issues) errors[issue.path.join(".")] ??= issue.message;
   return failed("Nothing was saved yet. Check the marked fields.", errors);
+}
+
+/** Everything in the form, with the German fields gathered under one key. */
+const values = (form: FormData) => ({ ...Object.fromEntries(form), german: germanFields(form) });
+type German = Record<string, string>;
+/** Undefined leaves the column alone. */
+const orNull = (german?: German) => german && (isBlank(german) ? Prisma.DbNull : german);
+
+/** Half a German version can be a draft, but it can't go live. */
+function halfGerman<T extends German>(german: T | undefined, keys: readonly (keyof T & string)[]): ActionState {
+  if (!german || isBlank(german) || isComplete(german, keys)) return null;
+  const errors = keys.filter((key) => !german[key].trim()).map((key) => [`german.${key}`, "The German version needs this too"]);
+  return failed("Not published yet. Finish the German version, or empty all of it.", Object.fromEntries(errors));
 }
 
 const STALE = "This was changed somewhere else since you opened it. Copy your text, reload the page and try again.";
@@ -49,11 +63,18 @@ const savedMessage = (intent: string, live: boolean) =>
         : "Draft saved.";
 
 /** Pictures need words before they go live, for people who can't see them. */
-async function missingDescription(db: PrismaClient, { body, coverId }: { body: string; coverId: string | null }): Promise<ActionState> {
-  const count = picturesWithoutAlt(body);
-  if (count) {
+async function missingDescription(
+  db: PrismaClient,
+  { body, german, coverId }: { body: string; german?: { body: string }; coverId: string | null },
+): Promise<ActionState> {
+  for (const [field, text] of [
+    ["body", body],
+    ["german.body", german?.body ?? ""],
+  ]) {
+    const count = picturesWithoutAlt(text);
+    if (!count) continue;
     const what = count === 1 ? "A picture in the text has" : `${count} pictures in the text have`;
-    return failed("Not published yet. Describe every picture first.", { body: `${what} no description. Click a picture to add one.` });
+    return failed("Not published yet. Describe every picture first.", { [field]: `${what} no description. Click a picture to add one.` });
   }
   const cover = coverId ? await db.asset.findUnique({ where: { id: coverId }, select: { alt: true } }) : null;
   return cover && !cover.alt.trim() ? failed("Not published yet. The cover has no description. Add one under Images.") : null;
@@ -61,13 +82,15 @@ async function missingDescription(db: PrismaClient, { body, coverId }: { body: s
 
 export async function savePost(_previous: ActionState, form: FormData): Promise<ActionState> {
   const { db, user } = await requireAdmin();
-  const parsed = postSchema.safeParse(Object.fromEntries(form));
+  const parsed = postSchema.safeParse(values(form));
   if (!parsed.success) return invalid(parsed.error);
-  const { id, version, intent, slug: wanted, publishedAt, ...fields } = parsed.data;
+  const { id, version, intent, slug: wanted, publishedAt, german, ...fields } = parsed.data;
   if (intent === "publish" && !fields.body.trim()) return failed("Write something before you publish.", { body: "The post is empty" });
 
-  const undescribed = intent === "publish" && (await missingDescription(db, fields));
+  const undescribed = intent === "publish" && (await missingDescription(db, { ...fields, german }));
   if (undescribed) return undescribed;
+  const half = intent === "publish" && halfGerman(german, needed.post);
+  if (half) return half;
 
   const current = id ? await db.post.findUnique({ where: { id } }) : null;
   if (id && (!current || current.updatedAt.toISOString() !== version)) return failed(STALE);
@@ -79,10 +102,15 @@ export async function savePost(_previous: ActionState, form: FormData): Promise<
 
   const data = {
     ...fields,
+    german: orNull(german),
     ...address,
     ...publishFields(intent),
     publishedAt: publishedAt ?? current?.publishedAt ?? (intent === "publish" ? new Date() : null),
-    ...(intent === "publish" && { publishedBody: fields.body, readingMinutes: readingMinutes(fields.body) }),
+    ...(intent === "publish" && {
+      publishedBody: fields.body,
+      readingMinutes: readingMinutes(fields.body),
+      publishedGerman: orNull(german),
+    }),
   };
   const revision =
     intent === "publish" && fields.body !== current?.publishedBody
@@ -114,12 +142,14 @@ export async function deletePost(form: FormData): Promise<void> {
 
 export async function saveProject(_previous: ActionState, form: FormData): Promise<ActionState> {
   const { db } = await requireAdmin();
-  const parsed = projectSchema.safeParse(Object.fromEntries(form));
+  const parsed = projectSchema.safeParse(values(form));
   if (!parsed.success) return invalid(parsed.error);
-  const { id, version, intent, slug: wanted, technologies, ...fields } = parsed.data;
+  const { id, version, intent, slug: wanted, technologies, german, ...fields } = parsed.data;
 
-  const undescribed = intent === "publish" && (await missingDescription(db, fields));
+  const undescribed = intent === "publish" && (await missingDescription(db, { ...fields, german }));
   if (undescribed) return undescribed;
+  const half = intent === "publish" && halfGerman(german, needed.project);
+  if (half) return half;
 
   const current = id ? await db.project.findUnique({ where: { id } }) : null;
   if (id && (!current || current.updatedAt.toISOString() !== version)) return failed(STALE);
@@ -131,6 +161,7 @@ export async function saveProject(_previous: ActionState, form: FormData): Promi
 
   const data = {
     ...fields,
+    german: orNull(german),
     ...address,
     ...publishFields(intent),
     publishedAt: current?.publishedAt ?? (intent === "publish" ? new Date() : null),
@@ -162,9 +193,10 @@ export async function deleteProject(form: FormData): Promise<void> {
 
 export async function saveMilestone(_previous: ActionState, form: FormData): Promise<ActionState> {
   const { db } = await requireAdmin();
-  const parsed = milestoneSchema.safeParse(Object.fromEntries(form));
+  const parsed = milestoneSchema.safeParse(values(form));
   if (!parsed.success) return invalid(parsed.error);
-  const { id, ...data } = parsed.data;
+  const { id, german, ...fields } = parsed.data;
+  const data = { ...fields, german: orNull(german) };
   if (id) await db.milestone.update({ where: { id }, data });
   else await db.milestone.create({ data });
   invalidate.milestones();
@@ -186,18 +218,29 @@ export async function saveSettings(_previous: ActionState, form: FormData): Prom
     .getAll("socialLabel")
     .map((label, i) => ({ label: String(label), url: urls[i]?.trim() ?? "" }))
     .filter((s) => s.label.trim() || s.url);
-  const parsed = settingsSchema.safeParse({ ...Object.fromEntries(form), socials });
+  const parsed = settingsSchema.safeParse({ ...values(form), socials });
   if (!parsed.success) {
     const state = invalid(parsed.error)!;
     const social = Object.entries(state.errors ?? {}).find(([key]) => key.startsWith("socials"));
     return social ? { ...state, errors: { ...state.errors, socials: social[1] } } : state;
   }
-  await db.siteSettings.upsert({ where: { id: "site" }, update: parsed.data, create: { id: "site", ...parsed.data } });
+  const { german, ...fields } = parsed.data;
+  const data = { ...fields, german: orNull(german) };
+  await db.siteSettings.upsert({ where: { id: "site" }, update: data, create: { id: "site", ...data } });
   invalidate.site();
   return done("Saved. The site is updated.");
 }
 
-export type LibraryImage = { id: string; url: string; still: string | null; width: number; height: number; alt: string; filename: string };
+export type LibraryImage = {
+  id: string;
+  url: string;
+  still: string | null;
+  width: number;
+  height: number;
+  alt: string;
+  altGerman: string;
+  filename: string;
+};
 export type UploadResult = { image: LibraryImage } | { error: string };
 
 export async function uploadImage(form: FormData): Promise<UploadResult> {
@@ -229,7 +272,18 @@ export async function uploadImage(form: FormData): Promise<UploadResult> {
       },
     });
     refresh();
-    return { image: { id: row.id, url: mediaUrl(key), still: row.posterUrl, width: image.width, height: image.height, alt: "", filename } };
+    return {
+      image: {
+        id: row.id,
+        url: mediaUrl(key),
+        still: row.posterUrl,
+        width: image.width,
+        height: image.height,
+        alt: "",
+        altGerman: "",
+        filename,
+      },
+    };
   } catch (error) {
     if (error instanceof UploadError) return { error: error.message };
     console.error("Upload failed", error);
@@ -239,10 +293,11 @@ export async function uploadImage(form: FormData): Promise<UploadResult> {
 
 export async function saveImageAlt(_previous: ActionState, form: FormData): Promise<ActionState> {
   const { db } = await requireAdmin();
-  const alt = String(form.get("alt") ?? "")
-    .trim()
-    .slice(0, 300);
-  await db.asset.updateMany({ where: { id: String(form.get("id")) }, data: { alt } });
+  const words = (name: string) => form.get(name)?.toString().trim().slice(0, 300);
+  await db.asset.updateMany({
+    where: { id: String(form.get("id")) },
+    data: { alt: words("alt") ?? "", altGerman: words("altGerman") },
+  });
   // Covers show this text
   invalidate.project();
   return done("Saved.");
@@ -253,9 +308,15 @@ export async function deleteImage(_previous: ActionState, form: FormData): Promi
   const asset = await db.asset.findUnique({ where: { id: String(form.get("id")) } });
   if (!asset?.url) return failed("That image is already gone.");
   const uses = { contains: asset.url };
+  const usesGerman = { path: ["body"], string_contains: asset.url };
   const [post, project] = await Promise.all([
-    db.post.findFirst({ where: { OR: [{ coverId: asset.id }, { body: uses }, { publishedBody: uses }] }, select: { title: true } }),
-    db.project.findFirst({ where: { OR: [{ coverId: asset.id }, { body: uses }] }, select: { title: true } }),
+    db.post.findFirst({
+      where: {
+        OR: [{ coverId: asset.id }, { body: uses }, { publishedBody: uses }, { german: usesGerman }, { publishedGerman: usesGerman }],
+      },
+      select: { title: true },
+    }),
+    db.project.findFirst({ where: { OR: [{ coverId: asset.id }, { body: uses }, { german: usesGerman }] }, select: { title: true } }),
   ]);
   const used = post ?? project;
   if (used) return failed(`"${used.title}" uses this image. Take it out there first.`);

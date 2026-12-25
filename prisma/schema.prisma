@@ -122,6 +122,8 @@ model Asset {
   /// Still frame shown for GIFs under reduced motion
   posterUrl     String?
   alt           String      @default("")
+  /// German description. Null falls back to the English one
+  altGerman     String?
   caption       String?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
@@ -206,6 +208,8 @@ model Project {
   summary       String?
   /// Case study in Markdown
   body          String?
+  /// { title, tagline, summary, role, body }, see features/content/german.ts
+  german        Json?
   organisation  String?
   role          String?
   startedAt     DateTime?     @db.Date
@@ -283,19 +287,23 @@ model Series {
 }
 
 model Post {
-  id             String        @id @default(cuid())
-  slug           String        @unique
-  previousSlugs  String[]      @default([])
-  title          String
-  excerpt        String?
+  id              String        @id @default(cuid())
+  slug            String        @unique
+  previousSlugs   String[]      @default([])
+  title           String
+  excerpt         String?
   /// Draft Markdown
-  body           String        @default("")
+  body            String        @default("")
   /// Live Markdown, null until first publish
-  publishedBody  String?
-  readingMinutes Int?
-  status         PublishStatus @default(DRAFT)
+  publishedBody   String?
+  /// { title, excerpt, body }: the German draft, see features/content/german.ts
+  german          Json?
+  /// The live German version, null when there is none
+  publishedGerman Json?
+  readingMinutes  Int?
+  status          PublishStatus @default(DRAFT)
   /// A future date schedules the post
-  publishedAt    DateTime?
+  publishedAt     DateTime?
 
   coverId     String?
   cover       Asset?   @relation("PostCover", fields: [coverId], references: [id], onDelete: SetNull)
@@ -358,6 +366,8 @@ model Milestone {
   url          String?
   city         String?
   country      String?
+  /// { title, city, country }
+  german       Json?
   latitude     Float?
   longitude    Float?
   remote       Boolean       @default(false)
@@ -431,6 +441,8 @@ model SiteSettings {
   socials      Json?
   /// Factual bio for llms.txt and Person JSON-LD
   bio          String?
+  /// { role, location, bio }
+  german       Json?
   availability String?
   cvUrl        String?
   share        Json?

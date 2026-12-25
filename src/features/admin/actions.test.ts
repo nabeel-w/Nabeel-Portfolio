@@ -102,6 +102,24 @@ describe("savePost", () => {
     expect((await actions.savePost(null, form({ ...edit, body })))?.ok).toBe(true);
   });
 
+  it("publishes German only when it is whole, and never wipes it by accident", async () => {
+    const german = { "german.title": "Titel", "german.excerpt": "Kurz", "german.body": "Text" };
+    const half = await actions.savePost(null, form({ ...edit, ...german, "german.body": " ", intent: "publish" }));
+    expect(half?.errors).toHaveProperty(["german.body"]);
+    expect(post.update).not.toHaveBeenCalled();
+
+    await actions.savePost(null, form({ ...edit, ...german }));
+    expect(post.update.mock.lastCall![0].data).toMatchObject({ german: { title: "Titel", body: "Text" } });
+    expect(post.update.mock.lastCall![0].data).not.toHaveProperty("publishedGerman");
+
+    await actions.savePost(null, form({ ...edit, ...german, intent: "publish" }));
+    expect(post.update.mock.lastCall![0].data.publishedGerman).toEqual({ title: "Titel", excerpt: "Kurz", body: "Text" });
+
+    await actions.savePost(null, form({ ...edit, intent: "publish" }));
+    expect(post.update.mock.lastCall![0].data.german).toBeUndefined();
+    expect(post.update.mock.lastCall![0].data.publishedGerman).toBeUndefined();
+  });
+
   it("makes an address from the title of a new post", async () => {
     await expect(actions.savePost(null, form({ title: "Grüße aus Ilmenau!", body: "" }))).rejects.toThrow("redirect /admin/posts/new1");
     expect(post.create.mock.calls[0][0].data).toMatchObject({ slug: "grusse-aus-ilmenau", publishedAt: null });
