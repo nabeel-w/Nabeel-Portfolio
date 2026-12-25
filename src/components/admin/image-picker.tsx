@@ -8,18 +8,20 @@ import { cn } from "@/lib/utils";
 import { ImageSearch } from "./image-search";
 import { sendImage } from "./upload";
 
-export function UploadButton({ onDone, multiple }: { onDone?: (image: LibraryImage) => void; multiple?: boolean }) {
+type UploadProps = { onDone?: (image: LibraryImage) => void; multiple?: boolean; replaces?: string };
+
+export function UploadButton({ onDone, multiple, replaces }: UploadProps) {
   const id = useId();
   const [status, setStatus] = useState("");
   async function upload(files: File[]) {
     const problems: string[] = [];
     for (const [i, file] of files.entries()) {
       setStatus(`Uploading ${i + 1} of ${files.length}…`);
-      const result = await sendImage(file);
+      const result = await sendImage(file, replaces);
       if ("image" in result) onDone?.(result.image);
       else problems.push(result.error);
     }
-    setStatus(problems.join(" ") || (files.length ? "Uploaded." : ""));
+    setStatus(problems.join(" ") || (!files.length ? "" : replaces ? "Replaced." : "Uploaded."));
   }
   return (
     <div className="flex flex-wrap items-center gap-4">
@@ -28,7 +30,7 @@ export function UploadButton({ onDone, multiple }: { onDone?: (image: LibraryIma
         className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-md bg-primary px-5 text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-offset-4 has-focus-visible:outline-ring"
       >
         <ImageUp className="size-5" aria-hidden="true" />
-        Upload {multiple ? "images" : "an image"}
+        {replaces ? "Choose the new file" : multiple ? "Upload images" : "Upload an image"}
         <input
           id={id}
           type="file"

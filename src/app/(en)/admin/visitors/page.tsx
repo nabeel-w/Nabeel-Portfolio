@@ -59,7 +59,7 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
     <div className="max-w-[72rem]">
       <PageTitle title="Visitors">
         Counted without cookies. Someone who comes back another day counts as a new visitor. Your own visits are left out while you&rsquo;re
-        signed in.
+        signed in, and so is anyone whose browser asks not to be counted. Brave always asks that.
       </PageTitle>
       <nav aria-label="Period" className="mb-8 flex flex-wrap gap-2">
         {ranges.map((range) => (

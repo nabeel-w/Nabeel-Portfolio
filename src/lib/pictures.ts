@@ -8,3 +8,11 @@ export function picturesWithoutAlt(markdown: string): number {
     (node.type === "image" && !node.alt?.trim() ? 1 : 0) + (node.children ?? []).reduce((sum, child) => sum + count(child), 0);
   return count(fromMarkdown(markdown) as Node);
 }
+
+/** Points Markdown at another picture and corrects the size kept in the title. Captions and descriptions stay. */
+export function swapPicture(markdown: string, from: string, to: { url: string; width: number; height: number }): string {
+  const old = from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return markdown
+    .replace(new RegExp(`${old}(\\s+["'(])\\d+x\\d+`, "g"), (_, gap: string) => `${to.url}${gap}${to.width}x${to.height}`)
+    .replaceAll(from, to.url);
+}

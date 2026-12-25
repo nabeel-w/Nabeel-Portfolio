@@ -1,4 +1,4 @@
-import { type UploadResult, uploadImage } from "@/features/admin/actions";
+import { replaceImage, type UploadResult, uploadImage } from "@/features/admin/actions";
 
 const LIMIT = 3.8 * 1024 * 1024;
 
@@ -17,11 +17,15 @@ async function shrink(file: File): Promise<File> {
   return blob ? new File([blob], file.name, { type: blob.type }) : file;
 }
 
-export async function sendImage(original: File): Promise<UploadResult> {
+/** With `replaces`, the file takes the place of that image. */
+export async function sendImage(original: File, replaces?: string): Promise<UploadResult> {
   if (!original.type.startsWith("image/")) return { error: `${original.name} is not an image.` };
   const file = await shrink(original);
   if (file.size > LIMIT) return { error: `${original.name} is over 4 MB. Use a smaller or shorter one.` };
   const form = new FormData();
   form.set("file", file);
-  return uploadImage(form).catch(() => ({ error: "The upload didn't go through. Check your connection and try again." }));
+  if (replaces) form.set("id", replaces);
+  return (replaces ? replaceImage(form) : uploadImage(form)).catch(() => ({
+    error: "The upload didn't go through. Check your connection and try again.",
+  }));
 }

@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import type { LibraryImage } from "@/features/admin/actions";
 
 /** Shows its children the images whose name or description contains every typed word. Hidden while the library is small. */
-export function ImageSearch({ images, children }: { images: LibraryImage[]; children: (found: LibraryImage[]) => React.ReactNode }) {
+export function ImageSearch<T extends LibraryImage>({ images, children }: { images: T[]; children: (found: T[]) => React.ReactNode }) {
   const id = useId();
   const [text, setText] = useState("");
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
