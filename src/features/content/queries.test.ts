@@ -40,6 +40,29 @@ describe("without a database", () => {
   });
 });
 
+describe("in German", () => {
+  it("has a translation of everything that ships with the site", async () => {
+    getDb.mockReturnValue(null);
+    const [site, projects, posts, stages] = await Promise.all([getSite("de"), getProjects("de"), getPosts("de"), getStages("de")]);
+    expect(site.role).toBe("Softwareentwickler");
+    expect([...projects, ...posts].filter((item) => item.lang !== "de")).toEqual([]);
+    expect(stages.every((s) => ["Indien", "Deutschland"].includes(s.country))).toBe(true);
+    expect((await getPosts())[0]).toMatchObject({ lang: "en", hasGerman: true });
+  });
+
+  it("falls back to the whole English post when the German one is missing or half done", async () => {
+    const row = { slug: "a", title: "A", excerpt: "", publishedBody: "Hi", publishedAt: new Date(), updatedAt: new Date(), project: null };
+    const whole = { title: "Ä", excerpt: "Kurz", body: "Hallo" };
+    const rows = [null, { ...whole, body: "" }, whole].map((publishedGerman) => ({ ...row, publishedGerman }));
+    getDb.mockReturnValue({ post: { findMany: vi.fn().mockResolvedValue(rows) } });
+    expect((await getPosts("de")).map((p) => [p.lang, p.title, p.body])).toEqual([
+      ["en", "A", "Hi"],
+      ["en", "A", "Hi"],
+      ["de", "Ä", "Hallo"],
+    ]);
+  });
+});
+
 describe("with a database", () => {
   it("only asks for published posts whose date has passed", async () => {
     const findMany = vi.fn().mockResolvedValue([]);

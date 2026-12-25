@@ -6,13 +6,20 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
-  // Uploads arrive through a server action. Vercel stops requests at 4.5 MB
-  experimental: { serverActions: { bodySizeLimit: "4.4mb" } },
+  experimental: {
+    // Uploads arrive through a server action. Vercel stops requests at 4.5 MB
+    serverActions: { bodySizeLimit: "4.4mb" },
+    // Two root layouts, one per language, leave no single place for the "not found" page
+    globalNotFound: true,
+  },
   images: { formats: ["image/avif", "image/webp"], qualities: [75, 85], minimumCacheTTL: 2678400 },
   turbopack: { rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } },
   // Addresses people guess. Both are sections of the home page
   async redirects() {
-    return ["work", "contact"].map((name) => ({ source: `/${name}`, destination: `/#${name}`, permanent: false }));
+    return ["work", "contact"].flatMap((name) => [
+      { source: `/${name}`, destination: `/#${name}`, permanent: false },
+      { source: `/de/${name}`, destination: `/de#${name}`, permanent: false },
+    ]);
   },
   async headers() {
     return [

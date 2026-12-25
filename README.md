@@ -32,6 +32,7 @@ To run it with a real database:
 cp .env.example .env.local   # add a Neon connection string
 pnpm db:deploy               # create the tables
 pnpm db:seed                 # fill them, never overwriting what is there
+pnpm db:german               # add the German texts where there are none
 pnpm admin:create            # make yourself a login
 ```
 

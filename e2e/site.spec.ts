@@ -3,10 +3,11 @@ import { expect, type Page, test } from "@playwright/test";
 
 /** These never write anything, so they are safe to run against a configured database. */
 const pages = ["/", "/about", "/blog", "/blog/journey-of-a-file-through-anonify", "/work/anonify", "/privacy", "/login"];
+const german = ["/de", "/de/about", "/de/blog", "/de/blog/journey-of-a-file-through-anonify", "/de/work/anonify", "/de/privacy"];
 
 const skipSplash = (page: Page) => page.addInitScript(() => sessionStorage.setItem("splash", "1"));
 
-for (const path of pages) {
+for (const path of [...pages, ...german]) {
   test(`${path} works and is accessible`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -16,6 +17,7 @@ for (const path of pages) {
     expect(response?.status()).toBe(200);
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(page).toHaveTitle(/Nabeel Wasif|Sign in/);
+    await expect(page.locator("html")).toHaveAttribute("lang", path.startsWith("/de") ? "de" : "en");
 
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(sideways, "the page scrolls sideways").toBeLessThanOrEqual(0);
@@ -88,7 +90,17 @@ test("strangers can't reach the admin", async ({ page, request }) => {
 });
 
 test("search engines get their files", async ({ request }) => {
-  for (const path of ["/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/feed.xml", "/og/home", "/manifest.webmanifest"])
+  for (const path of [
+    "/robots.txt",
+    "/sitemap.xml",
+    "/llms.txt",
+    "/llms-full.txt",
+    "/feed.xml",
+    "/og/home",
+    "/og/de/home",
+    "/de/feed.xml",
+    "/manifest.webmanifest",
+  ])
     expect((await request.get(path)).status(), path).toBe(200);
 });
 
@@ -114,4 +126,59 @@ test("sound is off until someone turns it on, and stays as chosen", async ({ pag
   await toggle.click();
   await page.reload();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the language switch keeps the page, and German pages stay German", async ({ page }) => {
+  await skipSplash(page);
+  await page.goto("/blog/bringing-anonify-back");
+  await page.getByRole("link", { name: "Auf Deutsch lesen" }).click();
+  await expect(page).toHaveURL(/\/de\/blog\/bringing-anonify-back$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ein Sonntagmorgen und eine Warnung");
+  await expect(page.getByText("Mein Deutsch lädt noch")).toBeVisible();
+  const internal = await page.locator("a[href^='/']").evaluateAll((links) => links.map((a) => a.getAttribute("href")!));
+  expect(internal.filter((href) => !/^\/(de|media)\b/.test(href))).toEqual(["/blog/bringing-anonify-back"]);
+  await page.getByRole("link", { name: "Read in English" }).click();
+  await expect(page).toHaveURL(/\d\/blog\/bringing-anonify-back$/);
+});
+
+test("both languages name each other for search engines", async ({ page }) => {
+  for (const path of ["/about", "/de/about"]) {
+    await page.goto(path);
+    await expect(page.locator("link[rel=canonical]")).toHaveAttribute("href", new RegExp(`${path}$`));
+    await expect(page.locator("link[hreflang=en]")).toHaveAttribute("href", /(?<!\/de)\/about$/);
+    await expect(page.locator("link[hreflang=de]")).toHaveAttribute("href", /\/de\/about$/);
+  }
+});
+
+test("the German contact form answers in German", async ({ page }) => {
+  await skipSplash(page);
+  await page.goto("/de#contact");
+  await page.getByRole("button", { name: "Abschicken" }).click();
+  await expect(page.getByText("Verrate mir deinen Namen")).toBeVisible();
+});
+
+test("unknown addresses get a page in the right language that search engines skip", async ({ page }) => {
+  for (const [path, title] of [
+    ["/nope", "This page was redacted"],
+    ["/blog/nope", "This page was redacted"],
+    ["/de/nope", "Diese Seite wurde geschwärzt"],
+    ["/de/blog/nope", "Diese Seite wurde geschwärzt"],
+  ]) {
+    const response = await page.goto(path);
+    // The first request for an unknown post is streamed, so its status is sent before the post is looked up
+    if (!path.includes("/blog/")) expect(response?.status(), path).toBe(404);
+    await expect(page.locator("meta[name=robots][content*=noindex]").first()).toBeAttached();
+    await expect(page.locator("meta[name=robots][content^=index]")).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+  }
+});
+
+test("the menu fits on one line, even on the narrowest phones", async ({ page }) => {
+  await skipSplash(page);
+  for (const width of [320, 360, 412])
+    for (const path of ["/", "/de"]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto(path);
+      expect((await page.locator("header").first().boundingBox())!.height, `${path} at ${width}`).toBeLessThan(85);
+    }
 });

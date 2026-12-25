@@ -18,6 +18,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "db:german": "tsx scripts/add-german.ts",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
     "art:build": "node scripts/build-art.mjs",

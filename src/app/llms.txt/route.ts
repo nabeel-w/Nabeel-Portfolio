@@ -9,6 +9,7 @@ export async function GET() {
 > ${site.bio}
 
 Everything in one file: ${siteUrl("/llms-full.txt")}
+German version of the site: ${siteUrl("/de")}
 
 ## Projects
 ${projects.map((p) => `- [${p.title}](${siteUrl(`/work/${p.slug}`)}): ${p.summary}`).join("\n")}

@@ -325,7 +325,7 @@
   mask-image: linear-gradient(90deg, transparent, #000 25% 75%, transparent);
   animation: splash-ground 0.24s linear infinite;
 }
-.splash-bar {
+.loading-bar {
   width: 13rem;
   height: 1rem;
   margin-top: 1rem;

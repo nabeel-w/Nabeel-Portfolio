@@ -32,7 +32,7 @@ export function VisitCounter() {
   }, [path]);
 
   useEffect(() => {
-    const end = path.startsWith("/blog/") && document.querySelector("article + *");
+    const end = /^(\/de)?\/blog\//.test(path) && document.querySelector("article + *");
     if (!end) return;
     const seen = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;

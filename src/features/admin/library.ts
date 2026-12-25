@@ -11,7 +11,18 @@ export async function getLibrary(db: PrismaClient): Promise<LibraryImage[]> {
   });
   return rows.flatMap((a) =>
     a.url && a.width && a.height
-      ? [{ id: a.id, url: a.url, still: a.posterUrl, width: a.width, height: a.height, alt: a.alt, filename: a.filename }]
+      ? [
+          {
+            id: a.id,
+            url: a.url,
+            still: a.posterUrl,
+            width: a.width,
+            height: a.height,
+            alt: a.alt,
+            altGerman: a.altGerman ?? "",
+            filename: a.filename,
+          },
+        ]
       : [],
   );
 }

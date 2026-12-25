@@ -1,37 +1,56 @@
 import { getPost, getPosts, getProject, getProjects, getSite } from "@/features/content/queries";
 import { shareCard } from "@/features/seo/share-card";
+import { type Locale, locales } from "@/i18n/locale";
+import { pages } from "@/i18n/pages";
 import { longDate } from "@/lib/dates";
 
 export async function generateStaticParams() {
-  const [posts, projects] = await Promise.all([getPosts(), getProjects()]);
-  return [["home"], ["blog"], ["privacy"], ["about"], ...posts.map((p) => ["blog", p.slug]), ...projects.map((p) => ["work", p.slug])].map(
-    (path) => ({
-      path,
+  const all = await Promise.all(
+    locales.map(async (locale) => {
+      const [posts, projects] = await Promise.all([getPosts(locale), getProjects(locale)]);
+      const own = (item: { lang: Locale }) => item.lang === locale;
+      const paths = [
+        ...["home", "blog", "privacy", "about"].map((name) => [name]),
+        ...posts.filter(own).map((p) => ["blog", p.slug]),
+        ...projects.filter(own).map((p) => ["work", p.slug]),
+      ];
+      return paths.map((path) => ({ path: locale === "de" ? ["de", ...path] : path }));
     }),
   );
+  return all.flat();
 }
 
-async function cardFor([section, slug, ...rest]: string[]) {
+async function cardFor([section, slug, ...rest]: string[], locale: Locale) {
   if (rest.length) return null;
-  if (section === "home" && !slug) return { title: "I build software that has to be right", note: (await getSite()).role };
-  if (section === "blog" && !slug) return { title: "Notes on the projects I build", note: "Blog" };
-  if (section === "privacy" && !slug) return { title: "No cookies. No tracking.", note: "Privacy" };
-  if (section === "about" && !slug) {
-    const site = await getSite();
-    return { title: `Who is ${site.name}?`, note: site.role };
-  }
+  const text = pages[locale];
+  if (!slug)
+    switch (section) {
+      case "home":
+        return { title: text.home.headline, note: (await getSite(locale)).role };
+      case "blog":
+        return { title: text.cards.blog, note: text.blog.title };
+      case "privacy":
+        return { title: text.cards.privacy, note: text.privacy };
+      case "about": {
+        const site = await getSite(locale);
+        return { title: text.about.who(site.name), note: site.role };
+      }
+      default:
+        return null;
+    }
   if (section === "blog") {
-    const post = await getPost(slug);
-    return post && { title: post.title, note: longDate(post.publishedAt) };
+    const post = await getPost(slug, locale);
+    return post?.lang === locale ? { title: post.title, note: longDate(post.publishedAt, locale) } : null;
   }
-  if (section === "work" && slug) {
-    const project = await getProject(slug);
-    return project && { title: project.title, note: project.tagline };
+  if (section === "work") {
+    const project = await getProject(slug, locale);
+    return project?.lang === locale ? { title: project.title, note: project.tagline } : null;
   }
   return null;
 }
 
 export async function GET(_request: Request, { params }: RouteContext<"/og/[...path]">) {
-  const card = await cardFor((await params).path);
+  const { path } = await params;
+  const card = await (path[0] === "de" ? cardFor(path.slice(1), "de") : cardFor(path, "en"));
   return card ? shareCard(card) : new Response("Not found", { status: 404 });
 }
