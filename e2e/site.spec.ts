@@ -186,7 +186,7 @@ test("the menu fits on one line, even on the narrowest phones", async ({ page })
 test("diagrams are drawn on the server, fit the screen and can be read as text", async ({ browser, page }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const plain = await context.newPage();
-  await plain.goto("/work/anonify");
+  await plain.goto("/de/work/anonify");
   await expect(plain.locator(".diagram svg:visible")).toHaveCount(1);
   await context.close();
 
