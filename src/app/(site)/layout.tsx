@@ -1,4 +1,5 @@
 import { SiteFooter } from "@/components/site/footer";
+import { VisitCounter } from "@/components/site/visit-counter";
 import { getSite } from "@/features/content/queries";
 import { JsonLd, siteGraph } from "@/features/seo/json-ld";
 
@@ -11,6 +12,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       </a>
       {children}
       <SiteFooter site={site} />
+      <VisitCounter />
       <JsonLd data={siteGraph(site)} />
     </>
   );

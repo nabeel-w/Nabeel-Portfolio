@@ -26,5 +26,6 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - `tmp/` holds the owner's photos and must never be committed.
 - Every admin page and every export of `features/admin/actions.ts` starts with `requireAdmin()`. `proxy.ts` is only a shortcut. The access test fails if an action forgets.
 - Post bodies are Markdown. The editor (`components/admin/rich-text.tsx`) may only offer what Markdown can store, and `editor.test.tsx` proves existing posts survive a round trip.
+- Visits are saved only through `recordEvent`, which skips opt-outs, bots and anything but the live site. If it stores something new, update `/privacy` in the same change.
 - Accounts are made by `pnpm admin:create` only. Never enable sign-up.
 - The site must build with no environment variables at all. CI checks this.

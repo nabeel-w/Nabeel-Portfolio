@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -10,10 +11,12 @@ const links = [
   ["/admin/projects", "Projects"],
   ["/admin/journey", "Journey"],
   ["/admin/media", "Images"],
+  ["/admin/messages", "Messages"],
+  ["/admin/visitors", "Visitors"],
   ["/admin/settings", "Settings"],
 ] as const;
 
-export function AdminNav() {
+export function AdminNav({ unread }: { unread?: ReactNode }) {
   const path = usePathname();
   async function signOut() {
     await fetch("/api/auth/sign-out", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
@@ -32,6 +35,7 @@ export function AdminNav() {
                 className={cn("flex min-h-11 items-center rounded-md px-3 hover:bg-accent", current && "bg-accent font-bold")}
               >
                 {label}
+                {href === "/admin/messages" && unread}
               </Link>
             </li>
           );

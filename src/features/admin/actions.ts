@@ -244,3 +244,15 @@ export async function deleteImage(_previous: ActionState, form: FormData): Promi
   refresh();
   return done("Deleted.");
 }
+
+export async function markMessage(form: FormData): Promise<void> {
+  const { db } = await requireAdmin();
+  await db.contactSubmission.updateMany({ where: { id: String(form.get("id")) }, data: { read: Boolean(form.get("read")) } });
+  refresh();
+}
+
+export async function deleteMessage(form: FormData): Promise<void> {
+  const { db } = await requireAdmin();
+  await db.contactSubmission.deleteMany({ where: { id: String(form.get("id")) } });
+  refresh();
+}

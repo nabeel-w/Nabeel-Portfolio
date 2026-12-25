@@ -10,7 +10,7 @@ export function period(start: Date | null, end: Date | null): string | null {
 }
 
 /** Where the author lives. A post published just after midnight should carry that day's date. Change to Europe/Berlin after the move. */
-const HOME_TIME_ZONE = "Asia/Kolkata";
+export const HOME_TIME_ZONE = "Asia/Kolkata";
 
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: HOME_TIME_ZONE });
 const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: HOME_TIME_ZONE });
