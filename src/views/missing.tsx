@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site/header";
+import { Sprite } from "@/components/site/sprite";
 import { type Locale, localPath } from "@/i18n/locale";
 import { pages } from "@/i18n/pages";
 
@@ -19,14 +19,7 @@ export function Missing({ locale }: { locale: Locale }) {
             </Link>
           </p>
         </div>
-        <Image
-          src="/art/guitar.webp"
-          alt=""
-          width={972}
-          height={1000}
-          sizes="(min-width: 768px) 28rem, 85vw"
-          className="mx-auto h-auto w-full max-w-md"
-        />
+        <Sprite name="lost" />
       </main>
     </>
   );

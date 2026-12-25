@@ -170,7 +170,9 @@ test("unknown addresses get a page in the right language that search engines ski
     await expect(page.locator("meta[name=robots][content*=noindex]").first()).toBeAttached();
     await expect(page.locator("meta[name=robots][content^=index]")).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+    await expect(page.locator(".sprite-lost")).toBeVisible();
   }
+  for (const strip of ["lost", "knockout"]) expect((await page.request.get(`/art/${strip}.webp`)).status()).toBe(200);
 });
 
 test("the menu fits on one line, even on the narrowest phones", async ({ page }) => {

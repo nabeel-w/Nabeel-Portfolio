@@ -418,3 +418,115 @@
     visibility: hidden;
   }
 }
+
+/* Error pages. Each strip in public/art is one row of frames; without motion they stand still on the telling one */
+.sprite {
+  position: relative;
+  margin-inline: auto;
+  background-repeat: no-repeat;
+}
+.sprite-lost {
+  width: min(20.625rem, 80vw);
+  aspect-ratio: 3 / 4;
+  background-image: url("/art/lost.webp");
+  background-size: 800% 100%;
+}
+.sprite-knockout {
+  width: min(27.5rem, 88vw);
+  aspect-ratio: 1;
+  background-image: url("/art/knockout.webp");
+  background-size: 600% 100%;
+  background-position-x: 80%;
+}
+/* Three stars around the head, which ends up at the left of the frame */
+.sprite-star {
+  position: absolute;
+  left: 27%;
+  top: 48%;
+  width: 6%;
+  aspect-ratio: 1;
+  background: var(--sunburst);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  transform: translate(calc((var(--turn) - 0.33) * 500%), calc(var(--turn) * (0.66 - var(--turn)) * -900%));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sprite-lost {
+    animation: sprite-lost 7.2s steps(8) infinite;
+  }
+  .sprite-knockout {
+    animation:
+      sprite-sway 0.5s ease-in-out 2 alternate,
+      sprite-fall 1.7s step-end both,
+      sprite-twitch 3s 1.7s step-end infinite;
+    transform-origin: 50% 95%;
+  }
+  .sprite-star {
+    animation:
+      sprite-orbit 2.4s calc(var(--turn) * -2.4s) linear infinite,
+      sprite-appear 0.3s 1.8s backwards;
+  }
+}
+@keyframes sprite-lost {
+  to {
+    background-position-x: 114.2857%;
+  }
+}
+@keyframes sprite-sway {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+@keyframes sprite-fall {
+  0% {
+    background-position-x: 0;
+  }
+  59% {
+    background-position-x: 20%;
+  }
+  70% {
+    background-position-x: 40%;
+  }
+  80% {
+    background-position-x: 60%;
+  }
+  95%,
+  100% {
+    background-position-x: 80%;
+  }
+}
+@keyframes sprite-twitch {
+  0%,
+  88% {
+    background-position-x: 80%;
+  }
+  80%,
+  94% {
+    background-position-x: 100%;
+  }
+  100% {
+    background-position-x: 80%;
+  }
+}
+@keyframes sprite-orbit {
+  0%,
+  100% {
+    transform: translate(-190%, 0) scale(0.8);
+  }
+  25% {
+    transform: translate(0, 70%) scale(1.15);
+  }
+  50% {
+    transform: translate(190%, 0) scale(0.8);
+  }
+  75% {
+    transform: translate(0, -70%) scale(0.5);
+  }
+}
+@keyframes sprite-appear {
+  from {
+    opacity: 0;
+  }
+}
