@@ -45,6 +45,7 @@ const en = {
     builtWith: "Built with",
     code: "Code on GitHub",
     live: "Open the live site",
+    release: "Latest release",
     postsAbout: (title: string) => `Posts about ${title}`,
   },
   about: {
@@ -120,6 +121,7 @@ const de: typeof en = {
     builtWith: "Gebaut mit",
     code: "Code auf GitHub",
     live: "Zur Live-Seite",
+    release: "Neueste Version",
     postsAbout: (title) => `Beiträge über ${title}`,
   },
   about: {

@@ -4,6 +4,7 @@ import { Markdown } from "@/components/site/markdown";
 import { ReadingPage } from "@/components/site/reading-page";
 import { getMovedSlug, getPosts, getProject } from "@/features/content/queries";
 import { JsonLd, projectGraph } from "@/features/seo/json-ld";
+import { latestRelease } from "@/features/github";
 import { shareMetadata } from "@/features/seo/share";
 import { type Locale, localPath } from "@/i18n/locale";
 import { pages } from "@/i18n/pages";
@@ -32,10 +33,12 @@ export async function ProjectView({ slug, locale }: { slug: string; locale: Loca
   // Not translated yet, so the English one has to do
   if (project.lang !== locale) redirect(`/work/${project.slug}`);
   const posts = (await getPosts(locale)).filter((post) => post.project?.slug === project.slug);
+  const release = project.repoUrl ? await latestRelease(project.repoUrl) : null;
   const facts = [
     [text.role, project.role],
     [text.when, project.period],
     [text.builtWith, project.technologies.join(", ")],
+    [text.release, release && `${release.version}, ${longDate(release.publishedAt, locale)}`],
   ].filter((fact): fact is [string, string] => Boolean(fact[1]));
 
   return (
@@ -46,7 +49,7 @@ export async function ProjectView({ slug, locale }: { slug: string; locale: Loca
       path={project.hasGerman ? `/work/${project.slug}` : "/"}
       meta={
         <>
-          <dl className="mt-10 grid max-w-[60rem] gap-x-12 gap-y-5 border-t pt-6 sm:grid-cols-3">
+          <dl className="mt-10 grid max-w-[60rem] gap-x-12 gap-y-5 border-t pt-6 sm:grid-cols-2 lg:grid-cols-4">
             {facts.map(([term, value]) => (
               <div key={term}>
                 <dt className="text-muted-foreground">{term}</dt>
