@@ -11,7 +11,14 @@ import { tags } from "./tags";
 
 /** `still` replaces an animation for people who prefer reduced motion. */
 export type Cover = { src: string; width: number; height: number; alt: string; still: string | null };
-export type Site = { name: string; role: string; location: string | null; bio: string; socials: { label: string; url: string }[] };
+export type Site = {
+  name: string;
+  role: string;
+  location: string | null;
+  bio: string;
+  cvUrl: string | null;
+  socials: { label: string; url: string }[];
+};
 export type ProjectCard = { slug: string; title: string; tagline: string; summary: string; technologies: string[] };
 export type ProjectPage = ProjectCard & {
   body: string;
@@ -77,6 +84,7 @@ export async function getSite(): Promise<Site> {
     role: row.role,
     location: row.location,
     bio: row.bio ?? fallback.site.bio,
+    cvUrl: row.cvUrl,
     socials: socials.safeParse(row.socials).data ?? fallback.site.socials,
   };
 }

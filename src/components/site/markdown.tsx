@@ -1,8 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import ReactMarkdown, { type Components } from "react-markdown";
+import rehypeHighlight from "rehype-highlight";
+import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import { parseImageTitle } from "@/lib/image-title";
+import { CodeBlock } from "./code-block";
 
 function Picture({ src, alt, title }: { src: string; alt: string; title?: string }) {
   const { width, height, caption } = parseImageTitle(title);
@@ -49,6 +52,9 @@ const components: Components = {
   img({ src, alt, title }) {
     return typeof src === "string" ? <Picture src={src} alt={alt ?? ""} title={title} /> : null;
   },
+  pre({ children }) {
+    return <CodeBlock>{children}</CodeBlock>;
+  },
   a({ href = "", children }) {
     if (href.startsWith("/")) return <Link href={href}>{children}</Link>;
     return (
@@ -63,7 +69,7 @@ const components: Components = {
 export function Markdown({ children }: { children: string }) {
   return (
     <div className="prose-room">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSlug, rehypeHighlight]} components={components}>
         {children}
       </ReactMarkdown>
     </div>

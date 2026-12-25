@@ -1,10 +1,10 @@
 import { SiteFooter } from "@/components/site/footer";
 import { VisitCounter } from "@/components/site/visit-counter";
-import { getSite } from "@/features/content/queries";
+import { getSite, getStages } from "@/features/content/queries";
 import { JsonLd, siteGraph } from "@/features/seo/json-ld";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const site = await getSite();
+  const [site, stages] = await Promise.all([getSite(), getStages()]);
   return (
     <>
       <a href="#main" className="sr-only z-50 bg-primary p-3 text-primary-foreground focus:not-sr-only focus:absolute">
@@ -13,7 +13,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       {children}
       <SiteFooter site={site} />
       <VisitCounter />
-      <JsonLd data={siteGraph(site)} />
+      <JsonLd data={siteGraph(site, stages)} />
     </>
   );
 }

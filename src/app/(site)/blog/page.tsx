@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ReadingPage } from "@/components/site/reading-page";
 import { getPosts } from "@/features/content/queries";
+import { blogGraph, JsonLd } from "@/features/seo/json-ld";
 import { shareMetadata } from "@/features/seo/share";
 import { longDate } from "@/lib/dates";
 
@@ -31,6 +32,7 @@ export default async function BlogPage() {
           </li>
         ))}
       </ol>
+      <JsonLd data={blogGraph(posts)} />
     </ReadingPage>
   );
 }

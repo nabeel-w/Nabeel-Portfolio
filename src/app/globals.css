@@ -273,3 +273,25 @@
     margin-top: 0.6em;
   }
 }
+
+/* Code colours, set on the server by rehype-highlight. Few on purpose */
+.hljs-comment,
+.hljs-quote {
+  color: var(--muted-foreground);
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-built_in,
+.hljs-tag,
+.hljs-name,
+.hljs-attribute,
+.hljs-addition {
+  color: var(--phosphor);
+}
+.hljs-string,
+.hljs-number,
+.hljs-literal,
+.hljs-regexp,
+.hljs-deletion {
+  color: var(--sunburst);
+}
