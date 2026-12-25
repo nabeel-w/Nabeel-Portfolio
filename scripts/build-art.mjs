@@ -44,6 +44,57 @@ async function depth(name, { width, height }) {
 const sizes = { hero: await cutout("hero", 1400), guitar: await cutout("guitar", 1000) };
 await depth("hero", sizes.hero);
 
+/** Splash screen: cuts the 4 by 2 sheet into one row of frames, lined up by the head so the runner doesn't jitter. */
+async function runner(frameWidth, frameHeight) {
+  const columns = 4;
+  const { data, info } = await sharp("assets/character/run.png").ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const cell = { width: info.width / columns, height: info.height / 2 };
+  const alpha = (x, y) => data[(y * info.width + x) * 4 + 3];
+  const frames = [];
+  for (let i = 0; i < columns * 2; i++) {
+    const left = Math.round((i % columns) * cell.width);
+    const top = Math.floor(i / columns) * cell.height;
+    // The curls are the widest thing in the top fifth, so their middle marks the head
+    let sum = 0;
+    let weight = 0;
+    let first = 0;
+    for (let y = top; y < top + cell.height * 0.2; y++)
+      for (let x = left; x < left + cell.width; x++)
+        if (alpha(x, y) > 200) {
+          first ||= y;
+          if (y < first + 60) {
+            sum += x;
+            weight++;
+          }
+        }
+    frames.push({ left, top, head: sum / weight - left });
+  }
+  const scale = frameHeight / cell.height;
+  const strip = await Promise.all(
+    frames.map(async ({ left, top, head }, i) => {
+      const shift = Math.round(cell.width * 0.62 - head);
+      const input = await sharp("assets/character/run.png")
+        .extract({ left, top, width: cell.width, height: cell.height })
+        .extend({ left: 80 + shift, right: 80 - shift, background: "#0000" })
+        .png()
+        .toBuffer();
+      const width = Math.round((cell.width + 160) * scale);
+      const small = await sharp(input).resize(width, frameHeight).png().toBuffer();
+      const cropped = await sharp(small)
+        .extract({ left: Math.round((width - frameWidth) / 2), top: 0, width: frameWidth, height: frameHeight })
+        .png()
+        .toBuffer();
+      return { input: cropped, left: i * frameWidth, top: 0 };
+    }),
+  );
+  const file = await sharp({ create: { width: frameWidth * frames.length, height: frameHeight, channels: 4, background: "#0000" } })
+    .composite(strip)
+    .webp({ quality: 72, alphaQuality: 80, effort: 6 })
+    .toFile(`${OUT}/run.webp`);
+  console.log(`run.webp ${file.width}x${file.height} ${Math.round(file.size / 1024)} KB`);
+}
+await runner(240, 320);
+
 await mkdir("assets/media/blog", { recursive: true });
 await sharp("assets/blog/anonify-journey.jpg").webp({ quality: 88 }).toFile("assets/media/blog/anonify-journey.webp");
 await sharp("assets/blog/anonify-workflow.gif", { animated: true })
