@@ -20,6 +20,7 @@ export async function rollUp(db: PrismaClient, now: Date) {
       GROUP BY 2, 3
       ON CONFLICT ("day", "path") DO UPDATE SET "pageviews" = EXCLUDED."pageviews", "visitors" = EXCLUDED."visitors"`,
     db.analyticsEvent.deleteMany({ where: { createdAt: { lt: oldest } } }),
+    db.analyticsDailyDim.deleteMany({ where: { dim: "error", day: { lt: oldest } } }),
     db.rateLimit.deleteMany({ where: { lastRequest: { lt: BigInt(now.getTime() - DAY) } } }),
   ]);
   return { days, removed: removed.count };

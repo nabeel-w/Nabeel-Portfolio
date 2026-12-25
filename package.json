@@ -23,6 +23,7 @@
     "postinstall": "prisma generate",
     "art:build": "node scripts/build-art.mjs",
     "media:push": "tsx scripts/push-media.ts",
+    "backup:restore": "tsx scripts/restore-backup.ts",
     "admin:create": "tsx scripts/create-admin.ts"
   },
   "dependencies": {
@@ -64,6 +65,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@electric-sql/pglite": "0.4.3",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "^10.4.2",

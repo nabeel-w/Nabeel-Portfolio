@@ -56,6 +56,8 @@ function English() {
         delete it, and I will delete yours sooner if you ask. To hold back spam, a scrambled form of your internet address is also kept for
         up to two days.
       </p>
+      <h2>When something breaks</h2>
+      <p>If a page fails, I count which page it was and what went wrong for 90 days. Nothing about you is part of that.</p>
       <h2>Who runs the machines</h2>
       <p>
         The site is hosted by Vercel, which handles every request and keeps short-lived technical logs that can include internet addresses.
@@ -101,6 +103,8 @@ function German() {
         sie niemand. Ich behalte eine Nachricht, bis ich sie lösche, und auf deinen Wunsch lösche ich sie früher. Zum Schutz vor Spam wird
         außerdem bis zu zwei Tage lang eine unkenntlich gemachte Form deiner Internetadresse aufbewahrt.
       </p>
+      <h2>Wenn etwas kaputtgeht</h2>
+      <p>Wenn eine Seite nicht funktioniert, zähle ich 90 Tage lang, welche es war und was schiefging. Über dich steht dort nichts.</p>
       <h2>Wer die Technik betreibt</h2>
       <p>
         Die Seite läuft bei Vercel. Vercel verarbeitet jede Anfrage und führt kurzlebige technische Protokolle, die Internetadressen
