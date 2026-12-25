@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Markdown } from "@/components/site/markdown";
 import { ReadingPage } from "@/components/site/reading-page";
-import { getPost, getPosts } from "@/features/content/queries";
+import { getMovedSlug, getPost, getPosts } from "@/features/content/queries";
 import { JsonLd, postGraph } from "@/features/seo/json-ld";
 import { shareMetadata } from "@/features/seo/share";
 import { longDate } from "@/lib/dates";
@@ -31,8 +31,13 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
 }
 
 export default async function PostRoute({ params }: PageProps<"/blog/[slug]">) {
-  const post = await getPost((await params).slug);
-  if (!post) notFound();
+  const { slug } = await params;
+  const post = await getPost(slug);
+  if (!post) {
+    const moved = await getMovedSlug("post", slug);
+    if (moved) permanentRedirect(`/blog/${moved}`);
+    notFound();
+  }
   const posts = await getPosts();
   const at = posts.findIndex((p) => p.slug === post.slug);
   const around = [

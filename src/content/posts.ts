@@ -2,6 +2,10 @@
  * The owner's LinkedIn posts about Anonify, edited into blog posts. Dates match the originals.
  * Image syntax: ![alt](src "WIDTHxHEIGHT caption")
  */
+import { images, type SeedImage } from "./fallback";
+
+const cover = (key: string): SeedImage | null => images.find((image) => image.key === key) ?? null;
+
 export const series = {
   title: "Rebuilding Anonify",
   slug: "rebuilding-anonify",
@@ -11,6 +15,7 @@ export const series = {
 export const posts = [
   {
     slug: "journey-of-a-file-through-anonify",
+    cover: cover("blog/anonify-journey.webp"),
     title: "The journey of a file through Anonify",
     excerpt: "Bring your own AI and streaming both shipped, 14 releases later. Here is the whole machine on one page.",
     publishedAt: "2026-09-29T02:05:38Z",
@@ -51,6 +56,7 @@ Anonify is open source under Apache-2.0. [Try it, break it, star it](https://git
   },
   {
     slug: "anonify-one-week-later",
+    cover: cover("blog/anonify-workflow-anim.webp"),
     title: "Anonify, one week later",
     excerpt: "Four releases, six new formats and whole mailboxes. What shipped in the first week after the relaunch.",
     publishedAt: "2026-09-10T08:51:51Z",
@@ -86,6 +92,7 @@ Every export is still reopened and read the way an attacker would. If a redacted
   },
   {
     slug: "bringing-anonify-back",
+    cover: null,
     title: "A Sunday morning, a deployment warning",
     excerpt: "An email about a deprecated Node.js version, and the perfect excuse to resurrect an old project.",
     publishedAt: "2026-09-05T02:08:40Z",

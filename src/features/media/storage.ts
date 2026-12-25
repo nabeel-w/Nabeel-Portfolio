@@ -3,9 +3,9 @@
  * Nothing here has a public address. Browsers only ever see /media/<key>, served by app/media.
  * Server code only. It has no "server-only" import because the seed script uses it too.
  */
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { get, put } from "@vercel/blob";
+import { del, get, put } from "@vercel/blob";
 
 const PREFIX = "media/";
 const LOCAL = [".uploads", "assets/media"]; // uploads first, then the starting images kept in the repo
@@ -61,4 +61,10 @@ export async function writeMedia(key: string, data: Buffer, options: { overwrite
   const file = path.join(/* turbopackIgnore: true */ process.cwd(), LOCAL[0], key);
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, data, { flag: options.overwrite ? "w" : "wx" });
+}
+
+export async function deleteMedia(key: string): Promise<void> {
+  if (!keyType(key)) throw new Error(`Unsupported media key: ${key}`);
+  if (usesBlob()) await del(PREFIX + key);
+  else await rm(path.join(/* turbopackIgnore: true */ process.cwd(), LOCAL[0], key), { force: true });
 }

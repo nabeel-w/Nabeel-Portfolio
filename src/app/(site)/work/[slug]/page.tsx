@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Markdown } from "@/components/site/markdown";
 import { ReadingPage } from "@/components/site/reading-page";
-import { getPosts, getProject, getProjects } from "@/features/content/queries";
+import { getMovedSlug, getPosts, getProject, getProjects } from "@/features/content/queries";
 import { JsonLd, projectGraph } from "@/features/seo/json-ld";
 import { shareMetadata } from "@/features/seo/share";
 import { longDate } from "@/lib/dates";
@@ -19,8 +19,13 @@ export async function generateMetadata({ params }: PageProps<"/work/[slug]">): P
 }
 
 export default async function ProjectRoute({ params }: PageProps<"/work/[slug]">) {
-  const project = await getProject((await params).slug);
-  if (!project) notFound();
+  const { slug } = await params;
+  const project = await getProject(slug);
+  if (!project) {
+    const moved = await getMovedSlug("project", slug);
+    if (moved) permanentRedirect(`/work/${moved}`);
+    notFound();
+  }
   const posts = (await getPosts()).filter((post) => post.project?.slug === project.slug);
   const facts = [
     ["Role", project.role],

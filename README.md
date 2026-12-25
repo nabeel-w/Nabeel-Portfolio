@@ -32,6 +32,7 @@ To run it with a real database:
 cp .env.example .env.local   # add a Neon connection string
 pnpm db:deploy               # create the tables
 pnpm db:seed                 # fill them, never overwriting what is there
+pnpm admin:create            # make yourself a login
 ```
 
 ## What's under the coat
@@ -68,7 +69,9 @@ The character is a flat picture with a depth map. The shader shifts near parts m
 
 Working now: the home page, case studies, the blog, share cards, RSS, sitemap, structured data and [`llms.txt`](src/app/llms.txt/route.ts), for the machines that read before the humans do.
 
-Still in the training programme: the admin panel, so I can fix a typo without a deploy. It's all in the [issues](https://github.com/nabeel-w/Nabeel-Portfolio/issues).
+And the admin panel, at `/admin`: a rich text editor where you can paste a screenshot straight into a post, drafts that stay drafts, and old versions for when I was wrong. There is no sign-up page. If you find one, please tell me.
+
+Still in the training programme: analytics, a contact form and optional sound. It's all in the [issues](https://github.com/nabeel-w/Nabeel-Portfolio/issues).
 
 ## Credits
 
