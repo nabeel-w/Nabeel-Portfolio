@@ -204,3 +204,88 @@ test("diagrams are drawn on the server, fit the screen and can be read as text",
   await page.getByText("Diagramm als Text lesen").click();
   await expect(page.locator(".diagram pre")).toContainText("flowchart LR");
 });
+
+/** Compressed kilobytes a first visit may cost. Raise a number only on purpose: it is what keeps the site fast. */
+const budgets = [
+  { path: "/", script: 360, total: 950 },
+  { path: "/blog/journey-of-a-file-through-anonify", script: 230, total: 550 },
+];
+for (const budget of budgets)
+  test(`${budget.path} stays small and steady`, async ({ page }) => {
+    await skipSplash(page);
+    const sizes: Promise<{ script: boolean; bytes: number }>[] = [];
+    page.on("requestfinished", (request) =>
+      sizes.push(
+        request.sizes().then(
+          ({ responseBodySize }) => ({ script: request.resourceType() === "script", bytes: responseBodySize }),
+          () => ({ script: false, bytes: 0 }),
+        ),
+      ),
+    );
+    await page.goto(budget.path);
+    await page.waitForLoadState("networkidle");
+    const files = await Promise.all(sizes);
+    const kilobytes = (list: { bytes: number }[]) => Math.round(list.reduce((sum, file) => sum + file.bytes, 0) / 1024);
+    const [script, total] = [kilobytes(files.filter((file) => file.script)), kilobytes(files)];
+    test.info().annotations.push({ type: "size", description: `${script} KB of script, ${total} KB in all` });
+    expect(script, "KB of script").toBeLessThan(budget.script);
+    expect(total, "KB in all").toBeLessThan(budget.total);
+    const shift = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let sum = 0;
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries() as (PerformanceEntry & { value: number })[]) sum += entry.value;
+          }).observe({ type: "layout-shift", buffered: true });
+          setTimeout(() => resolve(sum), 300);
+        }),
+    );
+    expect(shift, "things jump while loading").toBeLessThan(0.05);
+  });
+
+test("the whole home page works with the keyboard, and shows where you are", async ({ page }) => {
+  await skipSplash(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const seen: string[] = [];
+  for (let i = 0; i < 80; i++) {
+    await page.keyboard.press("Tab");
+    const stop = await page.evaluate(() => {
+      const element = document.activeElement as HTMLElement | null;
+      if (!element || element === document.body) return null;
+      const { outlineStyle, boxShadow } = getComputedStyle(element);
+      const box = element.getBoundingClientRect();
+      return {
+        name: element.getAttribute("aria-label") || element.textContent?.trim() || element.getAttribute("name") || element.tagName,
+        marked: outlineStyle !== "none" || boxShadow !== "none",
+        visible: box.width > 0 && box.bottom > 0 && box.top < innerHeight && box.right > 0,
+      };
+    });
+    if (!stop) break;
+    expect(stop, stop.name).toMatchObject({ marked: true, visible: true });
+    seen.push(stop.name);
+    if (stop.name === "Terminal") break;
+  }
+  expect(seen[0]).toBe("Skip to content");
+  expect(seen).toEqual(expect.arrayContaining(["Blog", "See the work", "Send it", "Terminal"]));
+});
+
+test("nothing flashes faster than three times a second", async ({ page }) => {
+  for (const path of ["/", "/nope"]) {
+    await page.goto(path);
+    const fast = await page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((animation) => {
+          const effect = animation.effect as KeyframeEffect;
+          const { iterations, duration } = effect.getTiming();
+          const flashes = effect
+            .getKeyframes()
+            .some((frame) => ["opacity", "backgroundColor", "color", "filter"].some((key) => key in frame));
+          return flashes && iterations === Infinity && Number(duration) < 334;
+        })
+        .map((animation) => (animation as CSSAnimation).animationName),
+    );
+    expect(fast, path).toEqual([]);
+  }
+});
