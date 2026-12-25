@@ -1,5 +1,5 @@
 import type { Thing, WithContext } from "schema-dts";
-import type { PostPage, ProjectPage, Site } from "@/features/content/queries";
+import type { PostPage, ProjectPage, Site, Stage } from "@/features/content/queries";
 import { siteUrl } from "@/lib/site-url";
 
 /** `<` is escaped so content can never close the script element. */
@@ -11,7 +11,9 @@ export function JsonLd({ data }: { data: WithContext<Thing> | { "@context": stri
 
 const personId = siteUrl("/#person");
 
-export function siteGraph(site: Site) {
+export function siteGraph(site: Site, stages: Stage[]) {
+  const employer = stages.find((s) => s.kind === "WORK" && s.state === "now")?.organisation;
+  const schools = stages.filter((s) => s.kind === "EDUCATION" && s.state === "done");
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -24,8 +26,8 @@ export function siteGraph(site: Site) {
         url: siteUrl("/"),
         image: siteUrl("/art/hero.webp"),
         homeLocation: { "@type": "Place", name: site.location },
-        worksFor: { "@type": "Organization", name: "Citizen Techies" },
-        alumniOf: { "@type": "CollegeOrUniversity", name: "Techno India University" },
+        ...(employer && { worksFor: { "@type": "Organization", name: employer } }),
+        ...(schools.length > 0 && { alumniOf: schools.map((s) => ({ "@type": "CollegeOrUniversity", name: s.organisation })) }),
         knowsAbout: ["TypeScript", "Next.js", "PostgreSQL", "AI agents", "Document redaction", "Privacy engineering"],
         sameAs: site.socials.map((s) => s.url),
       },
@@ -38,6 +40,46 @@ const crumbs = (items: [name: string, path: string][]) => ({
   "@type": "BreadcrumbList",
   itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: siteUrl(path) })),
 });
+
+export function profileGraph(site: Site) {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "ProfilePage", name: `About ${site.name}`, url: siteUrl("/about"), mainEntity: { "@id": personId } },
+      crumbs([
+        ["Home", "/"],
+        ["About", "/about"],
+      ]),
+    ],
+  };
+}
+
+export function blogGraph(posts: PostPage[]) {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        name: "Blog",
+        url: siteUrl("/blog"),
+        author: { "@id": personId },
+        mainEntity: {
+          "@type": "ItemList",
+          itemListElement: posts.map((post, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            name: post.title,
+            url: siteUrl(`/blog/${post.slug}`),
+          })),
+        },
+      },
+      crumbs([
+        ["Home", "/"],
+        ["Blog", "/blog"],
+      ]),
+    ],
+  };
+}
 
 export function projectGraph(project: ProjectPage) {
   const path = `/work/${project.slug}`;

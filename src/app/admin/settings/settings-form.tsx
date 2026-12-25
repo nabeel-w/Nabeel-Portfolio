@@ -22,7 +22,14 @@ export function SettingsForm({ site }: { site: Site }) {
         label="Bio"
         rows={6}
         defaultValue={site.bio}
-        hint="Plain facts, written about you by name. Not shown on a page, but used by search and AI assistants."
+        hint="Plain facts, written about you by name. Shown on the About page, and used by search and AI assistants."
+      />
+      <TextField
+        name="cvUrl"
+        label="CV address"
+        type="url"
+        defaultValue={site.cvUrl ?? ""}
+        hint="Optional. Adds a link to the About page. Anyone can open it, so leave out your phone number and home address."
       />
       <fieldset className="grid gap-3">
         <legend className="mb-2 font-medium">Profiles</legend>

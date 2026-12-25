@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { serialise } from "@/features/seo/json-ld";
 import { HeroStage } from "./hero-stage";
+import { mainHeadings } from "@/lib/headings";
 import { parseImageTitle } from "@/lib/image-title";
 import { Markdown } from "./markdown";
 
@@ -25,6 +26,24 @@ describe("Markdown", () => {
     expect(screen.getByText("My cat").tagName).toBe("FIGCAPTION");
     expect(container.querySelector("p figure")).toBeNull();
     expect(container.querySelector("source")).toHaveAttribute("srcset", "/cat-still.webp");
+  });
+
+  it("gives headings the ids that the contents list links to", () => {
+    const post = "## The **bold** plan\n\n### Setup\n\n## Setup\n\n```md\n## Not a heading\n```\n\n## What's `next`?";
+    const { container } = render(<Markdown>{post}</Markdown>);
+    const onPage = [...container.querySelectorAll("h2")].map((h) => ({ id: h.id, text: h.textContent }));
+    expect(mainHeadings(post)).toEqual(onPage);
+    expect(onPage.map((h) => h.id)).toEqual(["the-bold-plan", "setup-1", "whats-next"]);
+  });
+
+  it("colours code and copies it as plain text", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const { container } = render(<Markdown>{'```ts\nconst a = "b";\n```'}</Markdown>);
+    expect(container.querySelector(".hljs-keyword")).toHaveTextContent("const");
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    expect(await screen.findByText("Copied")).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith('const a = "b";\n');
   });
 
   it("reads the size and caption from the title", () => {

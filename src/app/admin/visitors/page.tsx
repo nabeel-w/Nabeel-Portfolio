@@ -82,6 +82,11 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
         ))}
       </dl>
       <ViewsChart days={report.daily} />
+      <p className="mt-4">
+        <a className="text-link" href="/admin/visitors/export" download>
+          Download daily totals (CSV)
+        </a>
+      </p>
       <div className="mt-14 grid gap-x-14 gap-y-12 md:grid-cols-2">
         <Ranking title="Pages" unit="Views" rows={report.pages} empty="No views yet." />
         <Ranking title="Where people came from" unit="Visitors" rows={report.sources} empty="No visitors yet." />

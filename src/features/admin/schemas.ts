@@ -95,6 +95,7 @@ export const settingsSchema = z.object({
   role: required(80, "Your job title can't be empty"),
   location: text(80),
   bio: text(1000),
+  cvUrl: link,
   socials: z
     .array(
       z.object({

@@ -3,10 +3,13 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Markdown } from "@/components/site/markdown";
 import { ReadingPage } from "@/components/site/reading-page";
+import { ShareLinks } from "@/components/site/share-links";
 import { getMovedSlug, getPost, getPosts } from "@/features/content/queries";
 import { JsonLd, postGraph } from "@/features/seo/json-ld";
 import { shareMetadata } from "@/features/seo/share";
 import { longDate } from "@/lib/dates";
+import { mainHeadings } from "@/lib/headings";
+import { siteUrl } from "@/lib/site-url";
 
 export async function generateStaticParams() {
   return (await getPosts()).map(({ slug }) => ({ slug }));
@@ -49,6 +52,7 @@ export default async function PostRoute({ params }: PageProps<"/blog/[slug]">) {
     <ReadingPage
       title={post.title}
       lead={post.excerpt}
+      contents={mainHeadings(post.body)}
       meta={
         <p className="mt-8 text-muted-foreground">
           <time dateTime={post.publishedAt}>{longDate(post.publishedAt)}</time>, {post.minutes} min read
@@ -66,16 +70,19 @@ export default async function PostRoute({ params }: PageProps<"/blog/[slug]">) {
       <article>
         <Markdown>{post.body}</Markdown>
       </article>
-      <nav aria-label="More posts" className="mt-20 grid gap-8 border-t pt-8 sm:grid-cols-2">
-        {around.map(({ label, post: other }) => (
-          <p key={label}>
-            <span className="block text-muted-foreground">{label}</span>
-            <Link className="text-link" href={`/blog/${other.slug}`}>
-              {other.title}
-            </Link>
-          </p>
-        ))}
-      </nav>
+      <ShareLinks url={siteUrl(`/blog/${post.slug}`)} />
+      {around.length > 0 && (
+        <nav aria-label="More posts" className="mt-14 grid gap-8 border-t pt-8 sm:grid-cols-2">
+          {around.map(({ label, post: other }) => (
+            <p key={label}>
+              <span className="block text-muted-foreground">{label}</span>
+              <Link className="text-link" href={`/blog/${other.slug}`}>
+                {other.title}
+              </Link>
+            </p>
+          ))}
+        </nav>
+      )}
       <JsonLd data={postGraph(post)} />
     </ReadingPage>
   );

@@ -4,7 +4,7 @@ import { Mark } from "@/components/brand/mark";
 const links = [
   { href: "/#work", label: "Work" },
   { href: "/blog", label: "Blog" },
-  { href: "/#journey", label: "Journey" },
+  { href: "/about", label: "About" },
   { href: "/#contact", label: "Contact" },
 ];
 

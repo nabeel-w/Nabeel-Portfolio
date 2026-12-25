@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: "4.4mb" } },
   images: { formats: ["image/avif", "image/webp"], qualities: [75, 85], minimumCacheTTL: 2678400 },
   turbopack: { rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } },
+  // Addresses people guess. Both are sections of the home page
+  async redirects() {
+    return ["work", "contact"].map((name) => ({ source: `/${name}`, destination: `/#${name}`, permanent: false }));
+  },
   async headers() {
     return [
       { source: "/art/:file*", headers: daily },
