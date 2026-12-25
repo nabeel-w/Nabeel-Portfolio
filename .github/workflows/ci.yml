@@ -13,9 +13,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Every entry is its own job, so they all run at the same time and one failure doesn't hide another
   check:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Format, run: pnpm format:check }
+          - { name: Lint, run: pnpm lint }
+          - { name: Types, run: pnpm typecheck }
+          - { name: Unit tests, run: pnpm test }
+          # No secrets needed: without a database the site builds from src/content. Uses the Chrome that comes with the runner
+          - { name: Build and browser tests, run: pnpm build && pnpm test:e2e }
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -24,11 +36,4 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm format:check
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
-      # No secrets needed: without a database the site builds from src/content
-      - run: pnpm build
-      # Uses the Chrome that comes with the runner
-      - run: pnpm test:e2e
+      - run: ${{ matrix.run }}
