@@ -6,6 +6,7 @@ import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import { parseImageTitle } from "@/lib/image-title";
 import { CodeBlock } from "./code-block";
+import { MovingPicture } from "./moving-picture";
 
 function Picture({ src, alt, title }: { src: string; alt: string; title?: string }) {
   const { width, height, caption } = parseImageTitle(title);
@@ -17,12 +18,15 @@ function Picture({ src, alt, title }: { src: string; alt: string; title?: string
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={alt} loading="lazy" className="h-auto w-full" />
       ) : animated ? (
-        <picture>
-          <source media="(prefers-reduced-motion: reduce)" srcSet={src.replace("-anim.webp", "-still.webp")} />
-          {/* next/image would drop the animation */}
-          {}
-          <img src={src} alt={alt} width={width} height={height} loading="lazy" style={{ maxWidth: width }} className="h-auto w-full" />
-        </picture>
+        <MovingPicture
+          src={src}
+          still={src.replace("-anim.webp", "-still.webp")}
+          alt={alt}
+          width={width}
+          height={height}
+          style={{ maxWidth: width }}
+          className="h-auto w-full"
+        />
       ) : (
         <a href={src} aria-label={`Open full size: ${alt}`}>
           <Image

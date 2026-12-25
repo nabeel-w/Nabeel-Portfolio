@@ -10,7 +10,7 @@ import { readingMinutes } from "@/lib/reading";
 import { tags } from "./tags";
 
 /** `still` replaces an animation for people who prefer reduced motion. */
-export type Cover = { src: string; width: number; height: number; alt: string; still: string | null };
+export type Cover = { src: string; width: number; height: number; alt: string; still: string | null; blur: string | null };
 export type Site = {
   name: string;
   role: string;
@@ -54,12 +54,22 @@ export type Stage = {
 };
 
 const socials = z.array(z.object({ label: z.string(), url: z.url() }));
-const coverSelect = { select: { url: true, width: true, height: true, alt: true, posterUrl: true, status: true } } as const;
+const coverSelect = {
+  select: { url: true, width: true, height: true, alt: true, posterUrl: true, blurDataUrl: true, status: true },
+} as const;
 
-type CoverRow = { url: string | null; width: number | null; height: number | null; alt: string; posterUrl: string | null; status: string };
+type CoverRow = {
+  url: string | null;
+  width: number | null;
+  height: number | null;
+  alt: string;
+  posterUrl: string | null;
+  blurDataUrl: string | null;
+  status: string;
+};
 const toCover = (row: CoverRow | null): Cover | null =>
   row?.status === "READY" && row.url && row.width && row.height
-    ? { src: row.url, width: row.width, height: row.height, alt: row.alt, still: row.posterUrl }
+    ? { src: row.url, width: row.width, height: row.height, alt: row.alt, still: row.posterUrl, blur: row.blurDataUrl }
     : null;
 const seedCover = (image: fallback.SeedImage | null): Cover | null =>
   image && {
@@ -68,6 +78,7 @@ const seedCover = (image: fallback.SeedImage | null): Cover | null =>
     height: image.height,
     alt: image.alt,
     still: image.still && mediaUrl(image.still),
+    blur: null,
   };
 
 const date = (value: string | null) => (value ? new Date(value) : null);

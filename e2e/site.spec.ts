@@ -91,3 +91,27 @@ test("search engines get their files", async ({ request }) => {
   for (const path of ["/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/feed.xml", "/og/home", "/manifest.webmanifest"])
     expect((await request.get(path)).status(), path).toBe(200);
 });
+
+test("the hidden terminal opens, answers and goes places", async ({ page }) => {
+  await skipSplash(page);
+  await page.goto("/blog");
+  await page.getByRole("button", { name: "Terminal" }).click();
+  const terminal = page.getByRole("dialog", { name: "Terminal" });
+  await terminal.getByRole("textbox").fill("cat secrets.txt");
+  await page.keyboard.press("Enter");
+  await expect(terminal).toContainText("Redacted by Anonify");
+  await terminal.getByRole("textbox").fill("cd about");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(terminal).toBeHidden();
+});
+
+test("sound is off until someone turns it on, and stays as chosen", async ({ page }) => {
+  await skipSplash(page);
+  await page.goto("/about");
+  const toggle = page.getByRole("button", { name: "Sound" });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.click();
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+});

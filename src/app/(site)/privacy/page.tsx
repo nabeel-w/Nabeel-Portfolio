@@ -30,7 +30,10 @@ export default function PrivacyPage() {
           Single visits are deleted after 90 days. After that only daily totals are left. If your browser sends a &ldquo;Do Not Track&rdquo;
           or Global Privacy Control signal, nothing is counted.
         </p>
-        <p>Your browser remembers that the loading screen has played, until you close the tab. That note never leaves your device.</p>
+        <p>
+          Your browser remembers that the loading screen has played until you close the tab, and that you turned the sound on until you turn
+          it off. Those notes never leave your device.
+        </p>
         <h2>When you write to me</h2>
         <p>
           The contact form saves your name, email address and message so I can answer you. Nobody else gets them. I keep a message until I

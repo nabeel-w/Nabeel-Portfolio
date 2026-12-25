@@ -48,11 +48,14 @@
   --muted: #e5eae1;
   --accent: #dde4d8;
   --accent-foreground: #0a120d;
+  --destructive: #b3261e;
   --border: #c3cdc0;
   --ring: #a9500a;
 }
 
 @theme inline {
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-muted-foreground: var(--muted-foreground);

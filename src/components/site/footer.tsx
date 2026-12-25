@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { Site } from "@/features/content/queries";
+import { SoundToggle } from "./sound-toggle";
+import { Terminal } from "./terminal";
 
 export function SiteFooter({ site }: { site: Site }) {
   return (
@@ -8,7 +10,7 @@ export function SiteFooter({ site }: { site: Site }) {
         <p>
           {site.name}, {site.location}
         </p>
-        <ul className="flex flex-wrap gap-6">
+        <ul className="flex flex-wrap gap-x-6 gap-y-3">
           {site.socials.map((s) => (
             <li key={s.url}>
               <a className="text-link" href={s.url} rel="me noopener">
@@ -25,6 +27,12 @@ export function SiteFooter({ site }: { site: Site }) {
             <a className="text-link" href="/feed.xml">
               RSS
             </a>
+          </li>
+          <li>
+            <SoundToggle />
+          </li>
+          <li>
+            <Terminal />
           </li>
         </ul>
       </div>

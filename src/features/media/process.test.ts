@@ -15,6 +15,7 @@ describe("processImage", () => {
     const result = await processImage(photo);
     expect((await sharp(result.data).metadata()).exif).toBeUndefined();
     expect([result.width, result.height, result.still]).toEqual([20, 40, null]);
+    expect(result.blur).toMatch(/^data:image\/webp;base64,.{20,400}$/);
   });
 
   it("limits the size of large pictures", async () => {

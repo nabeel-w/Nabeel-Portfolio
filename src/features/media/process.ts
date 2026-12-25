@@ -6,7 +6,13 @@ const MAX_FRAMES = 300;
 
 export class UploadError extends Error {}
 
-export type Processed = { data: Buffer; width: number; height: number; still: Buffer | null };
+export type Processed = { data: Buffer; width: number; height: number; still: Buffer | null; blur: string };
+
+/** A few pixels as text, shown until the real picture has loaded. */
+async function tiny(picture: Buffer) {
+  const small = await sharp(picture).resize({ width: 16, height: 16, fit: "inside" }).webp({ quality: 40 }).toBuffer();
+  return `data:image/webp;base64,${small.toString("base64")}`;
+}
 
 /**
  * Turns an upload into WebP that is safe to publish. Re-encoding drops everything that isn't pixels,
@@ -32,14 +38,14 @@ export async function processImage(input: Buffer): Promise<Processed> {
       if (data.byteLength > MAX_UPLOAD_BYTES)
         throw new UploadError("That animation is still over 4 MB after compression. Make it shorter.");
       const still = await sharp(input).resize(size).webp({ quality: 84 }).toBuffer({ resolveWithObject: true });
-      return { data, width: still.info.width, height: still.info.height, still: still.data };
+      return { data, width: still.info.width, height: still.info.height, still: still.data, blur: await tiny(still.data) };
     }
     const { data, info } = await sharp(input, options)
       .rotate()
       .resize({ width: 2400, height: 2400, fit: "inside", withoutEnlargement: true })
       .webp({ quality: 84 })
       .toBuffer({ resolveWithObject: true });
-    return { data, width: info.width, height: info.height, still: null };
+    return { data, width: info.width, height: info.height, still: null, blur: await tiny(data) };
   } catch (error) {
     if (error instanceof UploadError) throw error;
     throw new UploadError("That image is damaged or too large to read.");
