@@ -10,6 +10,7 @@ import type { LibraryImage } from "@/features/admin/actions";
 import { formatImageTitle, parseImageTitle } from "@/lib/image-title";
 import { readingMinutes } from "@/lib/reading";
 import { cn } from "@/lib/utils";
+import { DiagramPanel, starter } from "./diagram-panel";
 import { editorExtensions } from "./editor-extensions";
 import { useAdminForm } from "./form";
 import { ImageGrid, UploadButton } from "./image-picker";
@@ -53,6 +54,7 @@ function Toolbar({ editor, panel, setPanel }: { editor: Editor; panel: Panel; se
       numbers: e.isActive("orderedList"),
       quote: e.isActive("blockquote"),
       block: e.isActive("codeBlock"),
+      diagram: e.isActive("codeBlock", { language: "mermaid" }),
       link: e.isActive("link"),
       table: e.isActive("table"),
       undo: e.can().undo(),
@@ -92,6 +94,17 @@ function Toolbar({ editor, panel, setPanel }: { editor: Editor; panel: Panel; se
           active={on.table}
           disabled={on.table}
           run={() => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
+        />
+        <ToolButton
+          label="Diagram"
+          icon={Icon.Workflow}
+          active={on.diagram}
+          disabled={on.block}
+          run={() =>
+            chain()
+              .insertContent({ type: "codeBlock", attrs: { language: "mermaid" }, content: [{ type: "text", text: starter }] })
+              .run()
+          }
         />
         <ToolButton label="Divider" icon={Icon.Minus} run={() => chain().setHorizontalRule().run()} />
       </Group>
@@ -337,6 +350,7 @@ export function RichText({
                 </div>
               )}
               {editor && <ImagePanel editor={editor} />}
+              {editor && <DiagramPanel editor={editor} />}
             </div>
             <EditorContent editor={editor} className="min-h-96" />
           </>

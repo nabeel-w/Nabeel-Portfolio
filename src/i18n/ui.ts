@@ -26,6 +26,7 @@ const en = {
   copy: { idle: "Copy", done: "Copied", failed: "Couldn't copy" },
   share: { copy: "Copy the link", linkedin: "Share on LinkedIn" },
   picture: { pause: "Pause", play: "Play", open: "Open full size" },
+  diagram: { label: "Diagram", asText: "Read the diagram as text" },
   broken: { title: "Something broke", text: "That one is on me, not on you. Trying again often helps.", retry: "Try again" },
   sound: { label: "Sound", on: "on", off: "off" },
 };
@@ -55,6 +56,7 @@ const de: typeof en = {
   copy: { idle: "Kopieren", done: "Kopiert", failed: "Kopieren hat nicht geklappt" },
   share: { copy: "Link kopieren", linkedin: "Auf LinkedIn teilen" },
   picture: { pause: "Anhalten", play: "Abspielen", open: "In voller Größe öffnen" },
+  diagram: { label: "Diagramm", asText: "Diagramm als Text lesen" },
   broken: {
     title: "Etwas ist kaputtgegangen",
     text: "Das liegt an mir, nicht an dir. Oft hilft ein zweiter Versuch.",

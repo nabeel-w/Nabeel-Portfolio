@@ -49,6 +49,19 @@ Du lädst eine Datei hoch. Anonify schlägt vor, was sensibel aussieht, du nimms
 3. **Schwärzungen.** Vorschläge und menschliche Entscheidungen werden getrennt gespeichert.
 4. **Ausgabe.** Aus der Quelle und den bestätigten Entscheidungen entsteht eine neue Datei.
 
+\`\`\`mermaid
+flowchart LR
+  accTitle: Der Weg einer Datei durch Anonify
+  A[Deine Datei, versiegelt] --> B[Seiten und Text]
+  B --> C[KI schlägt vor]
+  C --> D{Bestätigst du?}
+  D -->|ja| E[Fehlt in der neuen Datei]
+  D -->|nein| F[Bleibt, wie es ist]
+  E --> G[Gelesen wie von einem Angreifer]
+  F --> G
+  G --> H[Herunterladen]
+\`\`\`
+
 Muster wie Telefonnummern finden zuerst ganz normale Regeln. Das Sprachmodell kommt nur dort zum Einsatz, wo der Zusammenhang zählt. Das hält die Kosten niedrig und die Ergebnisse berechenbar.
 
 Jedes Format wird so behandelt, wie es das braucht. Eine Word-Datei wird direkt bearbeitet, damit ihre Formatierung erhalten bleibt. Eine PDF-Seite mit Schwärzungen wird aus Pixeln neu aufgebaut, denn Text in einem PDF lässt sich nicht sicher übermalen. Ein Postfach wird in einzelne Nachrichten zerlegt, geprüft und wieder zusammengesetzt.

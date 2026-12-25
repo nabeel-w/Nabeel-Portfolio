@@ -80,6 +80,19 @@ You upload a file. Anonify suggests what looks sensitive, you accept or reject e
 3. **Redactions.** Suggestions and human decisions are recorded separately.
 4. **Output.** A new file is built from the source and the accepted decisions only.
 
+\`\`\`mermaid
+flowchart LR
+  accTitle: The path of a file through Anonify
+  A[Your file, sealed] --> B[Pages and text]
+  B --> C[AI suggests]
+  C --> D{You accept?}
+  D -->|yes| E[Left out of the new file]
+  D -->|no| F[Stays as it is]
+  E --> G[Read again like an attacker]
+  F --> G
+  G --> H[Download]
+\`\`\`
+
 Patterns such as phone numbers are found with ordinary rules first. The language model is used only where context matters, which keeps cost down and results predictable.
 
 Each format gets its own treatment. A Word file is edited in place so its styles survive. A PDF page with redactions is rebuilt from pixels, because there is no safe way to paint over text in a PDF. A mailbox is split into messages, reviewed, and put back together.

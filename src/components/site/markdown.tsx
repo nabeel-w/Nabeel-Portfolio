@@ -8,6 +8,7 @@ import type { Locale } from "@/i18n/locale";
 import { ui } from "@/i18n/ui";
 import { parseImageTitle } from "@/lib/image-title";
 import { CodeBlock } from "./code-block";
+import { Diagram } from "./diagram";
 import { MovingPicture } from "./moving-picture";
 
 function Picture({ src, alt, title, locale }: { src: string; alt: string; title?: string; locale: Locale }) {
@@ -58,7 +59,11 @@ const componentsFor = (locale: Locale): Components => ({
   img({ src, alt, title }) {
     return typeof src === "string" ? <Picture src={src} alt={alt ?? ""} title={title} locale={locale} /> : null;
   },
-  pre({ children }) {
+  pre({ node, children }) {
+    const code = node?.children[0];
+    const text = code?.type === "element" ? code.children[0] : undefined;
+    if (code?.type === "element" && text?.type === "text" && String(code.properties.className).includes("language-mermaid"))
+      return <Diagram code={text.value.trimEnd()} id={`diagram-${node?.position?.start.line ?? 0}`} locale={locale} />;
     return <CodeBlock>{children}</CodeBlock>;
   },
   a({ href = "", children }) {
@@ -76,7 +81,11 @@ const components = { en: componentsFor("en"), de: componentsFor("de") };
 export function Markdown({ children, locale = "en" }: { children: string; locale?: Locale }) {
   return (
     <div className="prose-room">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSlug, rehypeHighlight]} components={components[locale]}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        rehypePlugins={[rehypeSlug, [rehypeHighlight, { plainText: ["mermaid"] }]]}
+        components={components[locale]}
+      >
         {children}
       </ReactMarkdown>
     </div>
