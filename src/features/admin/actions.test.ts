@@ -102,6 +102,13 @@ describe("savePost", () => {
     expect((await actions.savePost(null, form({ ...edit, body })))?.ok).toBe(true);
   });
 
+  it("does not publish a diagram that can't be drawn", async () => {
+    const body = "```mermaid\nflowchart TD\n  A--\n```";
+    expect((await actions.savePost(null, form({ ...edit, body, intent: "publish" })))?.errors?.body).toContain("Diagram 1, line 2");
+    expect(post.update).not.toHaveBeenCalled();
+    expect((await actions.savePost(null, form({ ...edit, body })))?.ok).toBe(true);
+  });
+
   it("publishes German only when it is whole, and never wipes it by accident", async () => {
     const german = { "german.title": "Titel", "german.excerpt": "Kurz", "german.body": "Text" };
     const half = await actions.savePost(null, form({ ...edit, ...german, "german.body": " ", intent: "publish" }));

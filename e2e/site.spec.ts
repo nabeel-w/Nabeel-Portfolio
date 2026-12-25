@@ -182,3 +182,23 @@ test("the menu fits on one line, even on the narrowest phones", async ({ page })
       expect((await page.locator("header").first().boundingBox())!.height, `${path} at ${width}`).toBeLessThan(85);
     }
 });
+
+test("diagrams are drawn on the server, fit the screen and can be read as text", async ({ browser, page }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const plain = await context.newPage();
+  await plain.goto("/de/work/anonify");
+  await expect(plain.locator(".diagram svg:visible")).toHaveCount(1);
+  await context.close();
+
+  await skipSplash(page);
+  await page.goto("/de/work/anonify");
+  const drawing = page.getByRole("img", { name: "Der Weg einer Datei durch Anonify" });
+  await expect(drawing).toBeVisible();
+  const letters = await drawing
+    .locator("text")
+    .first()
+    .evaluate((text) => text.getBoundingClientRect().height);
+  expect(letters, "the letters are too small to read").toBeGreaterThan(12);
+  await page.getByText("Diagramm als Text lesen").click();
+  await expect(page.locator(".diagram pre")).toContainText("flowchart LR");
+});

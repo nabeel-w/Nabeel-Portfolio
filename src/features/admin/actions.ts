@@ -9,6 +9,7 @@ import { germanFields, isBlank, isComplete, needed } from "@/features/content/ge
 import { invalidate } from "@/features/content/invalidate";
 import { processImage, UploadError } from "@/features/media/process";
 import { deleteMedia, mediaUrl, writeMedia } from "@/features/media/storage";
+import { brokenDiagram } from "@/lib/diagram";
 import { picturesWithoutAlt } from "@/lib/pictures";
 import { readingMinutes } from "@/lib/reading";
 import { requireAdmin } from "@/lib/session";
@@ -62,8 +63,8 @@ const savedMessage = (intent: string, live: boolean) =>
         ? "Draft saved. The text on the site stays the same until you publish."
         : "Draft saved.";
 
-/** Pictures need words before they go live, for people who can't see them. */
-async function missingDescription(
+/** Pictures need words before they go live, for people who can't see them, and diagrams have to be drawable. */
+async function notReady(
   db: PrismaClient,
   { body, german, coverId }: { body: string; german?: { body: string }; coverId: string | null },
 ): Promise<ActionState> {
@@ -71,6 +72,8 @@ async function missingDescription(
     ["body", body],
     ["german.body", german?.body ?? ""],
   ]) {
+    const mistake = await brokenDiagram(text);
+    if (mistake) return failed("Not published yet. A diagram has a mistake.", { [field]: mistake });
     const count = picturesWithoutAlt(text);
     if (!count) continue;
     const what = count === 1 ? "A picture in the text has" : `${count} pictures in the text have`;
@@ -87,8 +90,8 @@ export async function savePost(_previous: ActionState, form: FormData): Promise<
   const { id, version, intent, slug: wanted, publishedAt, german, ...fields } = parsed.data;
   if (intent === "publish" && !fields.body.trim()) return failed("Write something before you publish.", { body: "The post is empty" });
 
-  const undescribed = intent === "publish" && (await missingDescription(db, { ...fields, german }));
-  if (undescribed) return undescribed;
+  const blocked = intent === "publish" && (await notReady(db, { ...fields, german }));
+  if (blocked) return blocked;
   const half = intent === "publish" && halfGerman(german, needed.post);
   if (half) return half;
 
@@ -146,8 +149,8 @@ export async function saveProject(_previous: ActionState, form: FormData): Promi
   if (!parsed.success) return invalid(parsed.error);
   const { id, version, intent, slug: wanted, technologies, german, ...fields } = parsed.data;
 
-  const undescribed = intent === "publish" && (await missingDescription(db, { ...fields, german }));
-  if (undescribed) return undescribed;
+  const blocked = intent === "publish" && (await notReady(db, { ...fields, german }));
+  if (blocked) return blocked;
   const half = intent === "publish" && halfGerman(german, needed.project);
   if (half) return half;
 

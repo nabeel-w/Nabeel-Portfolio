@@ -208,6 +208,45 @@
   opacity: 0;
 }
 
+/* Mermaid diagrams. The drawing asks for these variables, so it follows the theme */
+.diagram {
+  --mermaid-fontFamily: var(--font-courier), monospace;
+  --mermaid-background: var(--background);
+  --mermaid-mainBkg: var(--card);
+  --mermaid-primaryColor: var(--card);
+  --mermaid-primaryBorderColor: var(--accent-ink);
+  --mermaid-nodeBorder: var(--accent-ink);
+  --mermaid-nodeTextColor: var(--foreground);
+  --mermaid-primaryTextColor: var(--foreground);
+  --mermaid-textColor: var(--foreground);
+  --mermaid-titleColor: var(--foreground);
+  --mermaid-lineColor: var(--foreground);
+  --mermaid-clusterBkg: transparent;
+  --mermaid-clusterBorder: var(--muted-foreground);
+  --mermaid-noteBkgColor: var(--background);
+  --mermaid-noteTextColor: var(--foreground);
+  --mermaid-noteBorderColor: var(--ring);
+  --mermaid-dropShadow: none;
+  --mermaid-rowOdd: var(--background);
+  --mermaid-critBkgColor: color-mix(in srgb, var(--ring) 45%, var(--background));
+  --mermaid-critBorderColor: var(--ring);
+  --mermaid-doneTaskBkgColor: var(--background);
+  --mermaid-activeTaskBkgColor: color-mix(in srgb, var(--accent-ink) 30%, var(--background));
+  --mermaid-pie1: color-mix(in srgb, var(--accent-ink) 45%, var(--background));
+  --mermaid-pie2: color-mix(in srgb, var(--ring) 45%, var(--background));
+  --mermaid-pie3: color-mix(in srgb, var(--muted-foreground) 35%, var(--background));
+  --mermaid-pie4: color-mix(in srgb, var(--accent-ink) 20%, var(--background));
+  --mermaid-pie5: color-mix(in srgb, var(--ring) 20%, var(--background));
+  --mermaid-pie6: color-mix(in srgb, var(--muted-foreground) 15%, var(--background));
+  [data-sheet] {
+    overflow-x: auto;
+  }
+  svg {
+    min-width: var(--least);
+    height: auto;
+  }
+}
+
 /* Rich text editor: borrows .prose-room, adds what only editing needs */
 .ProseMirror {
   > :first-child {

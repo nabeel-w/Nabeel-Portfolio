@@ -31,6 +31,7 @@ it("dates posts by the author's clock, not the server's", () => {
 
 describe("readingMinutes", () => {
   it("never returns less than a minute", () => expect(readingMinutes("")).toBe(1));
+  it("skips the code of diagrams", () => expect(readingMinutes("```mermaid\n" + "A --> B\n".repeat(900) + "```\n\nHi")).toBe(1));
   it("counts words but not link targets", () => {
     const link = "[word](https://example.com/a/very/long/path/that/is/not/read)";
     expect(readingMinutes(Array(440).fill(link).join(" "))).toBe(2);

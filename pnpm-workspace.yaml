@@ -7,3 +7,5 @@ allowBuilds:
 overrides:
   # Comes with better-auth and is never loaded here. Older versions have a security hole
   mysql2: ">=3.25.0"
+  # Comes with prisma's command line tool. Older versions have a security hole
+  effect: "^3.22.1"

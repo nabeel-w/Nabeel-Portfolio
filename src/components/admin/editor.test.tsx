@@ -7,6 +7,7 @@ import { posts } from "@/content/posts";
 import { formatImageTitle, parseImageTitle } from "@/lib/image-title";
 import { safeNext } from "@/lib/safe-next";
 import { slugify } from "@/lib/slug";
+import { DiagramPreview, starter } from "./diagram-panel";
 import { editorExtensions } from "./editor-extensions";
 import { cleanLink, ImageFields } from "./rich-text";
 
@@ -18,6 +19,16 @@ const open = (content: string, contentType: "markdown" | "html" = "markdown") =>
 describe("rich text editor", () => {
   it.each([...posts, ...projects].map((p) => [p.slug, p.body]))("opens and saves %s without changing it", (_slug, body) => {
     expect(open(body).getMarkdown().trim()).toBe(body.trim());
+  });
+
+  it("keeps diagrams, and shows them or what is wrong with them", async () => {
+    const text = `Before\n\n\`\`\`mermaid\n${starter}\n\`\`\`\n\nAfter`;
+    expect(open(text).getMarkdown().trim()).toBe(text);
+    const { container, rerender } = render(<DiagramPreview code={starter} />);
+    await vi.waitFor(() => expect(container.querySelector(".diagram svg")).toHaveTextContent("Ship it"));
+    rerender(<DiagramPreview code="flowchart TD\n  A--" />);
+    expect(await screen.findByText(/^Line \d: /)).toHaveClass("text-destructive");
+    expect(container.querySelector(".diagram svg")).toHaveTextContent("Ship it");
   });
 
   it("keeps tables, code and quotes", () => {
