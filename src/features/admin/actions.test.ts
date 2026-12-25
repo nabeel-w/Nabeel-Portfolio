@@ -1,4 +1,5 @@
 import { updateTag } from "next/cache";
+import sharp from "sharp";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { requireAdmin, storage } = vi.hoisted(() => ({ requireAdmin: vi.fn(), storage: { writeMedia: vi.fn(), deleteMedia: vi.fn() } }));
@@ -146,15 +147,90 @@ describe("saveSettings", () => {
   });
 });
 
-describe("deleteImage", () => {
-  it("keeps an image that is still used", async () => {
-    const asset = { findUnique: vi.fn().mockResolvedValue({ id: "a", url: "/media/library/a.webp", posterUrl: null }), delete: vi.fn() };
-    const none = { findFirst: vi.fn().mockResolvedValue(null) };
-    requireAdmin.mockResolvedValue({ db: { asset, post: { findFirst: vi.fn().mockResolvedValue({ title: "My post" }) }, project: none } });
-    expect((await actions.deleteImage(null, form({ id: "a" })))?.message).toContain("My post");
-    expect(asset.delete).not.toHaveBeenCalled();
-    requireAdmin.mockResolvedValue({ db: { asset, post: none, project: none } });
+describe("images", () => {
+  const url = "/media/library/a.webp";
+  const picture = `![A cat](${url} "10x20 A cat")`;
+  const post = {
+    id: "p1",
+    slug: "one",
+    title: "My post",
+    coverId: null,
+    body: picture,
+    publishedBody: picture,
+    german: null,
+    publishedGerman: null,
+  };
+  const project = { id: "w1", slug: "work", title: "My work", coverId: "a", body: null, german: { title: "T", body: `x ${picture}` } };
+  const make = (posts: object[], projects: object[]) => {
+    const tables = {
+      asset: {
+        findUnique: vi.fn().mockResolvedValue({ id: "a", url, posterUrl: null, alt: "A cat", altGerman: null }),
+        delete: vi.fn(),
+        update: vi.fn(),
+      },
+      post: { findMany: vi.fn().mockResolvedValue(posts), update: vi.fn() },
+      project: { findMany: vi.fn().mockResolvedValue(projects), update: vi.fn() },
+      postRevision: { findMany: vi.fn().mockResolvedValue([{ id: "r1", body: picture }]), update: vi.fn() },
+    };
+    const db = { ...tables, $transaction: vi.fn((run: (tx: unknown) => unknown) => run(tables)) };
+    requireAdmin.mockResolvedValue({ db });
+    return db;
+  };
+  const replacement = async () => {
+    const data = form({ id: "a" });
+    const png = await sharp({ create: { width: 40, height: 30, channels: 3, background: "#4dff88" } })
+      .png()
+      .toBuffer();
+    data.set("file", new File([new Uint8Array(png)], "New cat.png", { type: "image/png" }));
+    return data;
+  };
+  beforeEach(() => {
+    storage.writeMedia.mockReset();
+    storage.deleteMedia.mockReset().mockResolvedValue(undefined);
+  });
+
+  it.each([
+    ["a post", [post], []],
+    ["a German text", [], [{ ...project, coverId: null }]],
+    ["a cover", [], [{ ...project, german: null }]],
+  ])("can't be deleted while %s uses them", async (_name, posts, projects) => {
+    const db = make(posts, projects);
+    expect((await actions.deleteImage(null, form({ id: "a" })))?.message).toContain("uses this image");
+    expect(db.asset.delete).not.toHaveBeenCalled();
+    expect(storage.deleteMedia).not.toHaveBeenCalled();
+  });
+
+  it("are deleted with their file when nothing uses them", async () => {
+    make([{ ...post, body: "", publishedBody: null }], []);
     expect((await actions.deleteImage(null, form({ id: "a" })))?.ok).toBe(true);
     expect(storage.deleteMedia).toHaveBeenCalledWith("library/a.webp");
+  });
+
+  it("are replaced everywhere, with the new size and the old words", async () => {
+    const db = make([post, { ...post, id: "p2", slug: "two", body: "", publishedBody: null }], [project]);
+    const result = await actions.replaceImage(await replacement());
+    if (!("image" in result)) throw new Error(result.error);
+    expect(result.image).toMatchObject({ id: "a", width: 40, height: 30, alt: "A cat" });
+    expect(result.image.url).toMatch(/^\/media\/library\/new-cat-[0-9a-f]{12}\.webp$/);
+    const swapped = `![A cat](${result.image.url} "40x30 A cat")`;
+    expect(db.post.update).toHaveBeenCalledOnce();
+    expect(db.post.update.mock.calls[0][0]).toEqual({ where: { id: "p1" }, data: { body: swapped, publishedBody: swapped } });
+    expect(db.project.update.mock.calls[0][0].data).toEqual({ body: null, german: { title: "T", body: `x ${swapped}` } });
+    expect(db.postRevision.update.mock.calls[0][0].data.body).toBe(swapped);
+    expect(db.asset.update.mock.calls[0][0].data).not.toHaveProperty("alt");
+    expect(updateTag).toHaveBeenCalledWith("post:one");
+    expect(updateTag).toHaveBeenCalledWith("project:work");
+    expect(storage.deleteMedia).toHaveBeenCalledWith("library/a.webp");
+  });
+
+  it("keep their old file when the change can't be saved, or the new one is no image", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const db = make([post], []);
+    db.$transaction.mockRejectedValue(new Error("offline"));
+    expect(await actions.replaceImage(await replacement())).toHaveProperty("error");
+    const wrong = form({ id: "a" });
+    wrong.set("file", new File(["<html>"], "x.png"));
+    expect(await actions.replaceImage(wrong)).toHaveProperty("error");
+    expect(storage.deleteMedia).not.toHaveBeenCalled();
   });
 });

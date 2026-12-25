@@ -27,6 +27,28 @@ export async function getLibrary(db: PrismaClient): Promise<LibraryImage[]> {
   );
 }
 
+export type ImageUse = { title: string; href: string };
+
+/** Everything that can show a picture, drafts and live versions alike. */
+export const holders = {
+  post: { id: true, slug: true, title: true, coverId: true, body: true, publishedBody: true, german: true, publishedGerman: true },
+  project: { id: true, slug: true, title: true, coverId: true, body: true, german: true },
+} as const;
+
+/** Returns a function that says where one image is used. */
+export async function findUses(db: PrismaClient): Promise<(image: { id: string; url: string | null }) => ImageUse[]> {
+  const [posts, projects] = await Promise.all([
+    db.post.findMany({ select: holders.post, orderBy: { createdAt: "desc" } }),
+    db.project.findMany({ select: holders.project, orderBy: { order: "asc" } }),
+  ]);
+  const places = [
+    ...posts.map((row) => ({ row, href: `/admin/posts/${row.id}` })),
+    ...projects.map((row) => ({ row, href: `/admin/projects/${row.id}` })),
+  ].map(({ row, href }) => ({ title: row.title, href, coverId: row.coverId, text: JSON.stringify(row) }));
+  return ({ id, url }) =>
+    places.filter((p) => p.coverId === id || (url && p.text.includes(url))).map(({ title, href }) => ({ title, href }));
+}
+
 export function postState(post: { status: string; publishedAt: Date | null }, now: Date): "Draft" | "Scheduled" | "Published" {
   if (post.status !== "PUBLISHED") return "Draft";
   return post.publishedAt && post.publishedAt > now ? "Scheduled" : "Published";

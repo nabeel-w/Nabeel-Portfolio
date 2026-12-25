@@ -9,7 +9,7 @@ Reads go through `src/features/content/queries.ts`. Each is cached under a tag, 
 | Tag                 | Holds                          | Expired by                                                                      |
 | ------------------- | ------------------------------ | ------------------------------------------------------------------------------- |
 | `site`              | Name, job, bio, profiles       | Settings                                                                        |
-| `projects`          | The list of published projects | Saving, publishing or deleting a project, or changing an image description      |
+| `projects`          | The list of published projects | Saving, publishing or deleting a project, or describing or replacing an image   |
 | `project:<address>` | One project                    | The same, for its old and new address                                           |
 | `posts`             | The list of published posts    | Anything on a post, and anything on a project, because posts name their project |
 | `post:<address>`    | One post                       | The same, for its old and new address                                           |

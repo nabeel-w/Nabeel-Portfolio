@@ -10,10 +10,11 @@ import { invalidate } from "@/features/content/invalidate";
 import { processImage, UploadError } from "@/features/media/process";
 import { deleteMedia, mediaUrl, writeMedia } from "@/features/media/storage";
 import { brokenDiagram } from "@/lib/diagram";
-import { picturesWithoutAlt } from "@/lib/pictures";
+import { picturesWithoutAlt, swapPicture } from "@/lib/pictures";
 import { readingMinutes } from "@/lib/reading";
 import { requireAdmin } from "@/lib/session";
 import { slugify } from "@/lib/slug";
+import { findUses, holders } from "./library";
 import { type ActionState, milestoneSchema, postSchema, projectSchema, settingsSchema } from "./schemas";
 
 // Every action below is a public endpoint. Each one must start with requireAdmin().
@@ -246,51 +247,103 @@ export type LibraryImage = {
 };
 export type UploadResult = { image: LibraryImage } | { error: string };
 
+/** Cleans and stores the picture in a form, and gives the fields its row needs. */
+async function store(form: FormData) {
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) throw new UploadError("Choose an image first.");
+  const image = await processImage(Buffer.from(await file.arrayBuffer()));
+  const filename = file.name.slice(0, 120);
+  const base = `library/${slugify(filename.replace(/\.[^.]*$/, "")).slice(0, 48) || "image"}-${randomBytes(6).toString("hex")}`;
+  const key = image.still ? `${base}-anim.webp` : `${base}.webp`;
+  const stillKey = image.still && `${base}-still.webp`;
+  await writeMedia(key, image.data);
+  if (image.still && stillKey) await writeMedia(stillKey, image.still);
+  return {
+    kind: image.still ? ("GIF" as const) : ("IMAGE" as const),
+    provider: "vercel-blob",
+    providerKey: key,
+    status: "READY" as const,
+    url: mediaUrl(key),
+    posterUrl: stillKey && mediaUrl(stillKey),
+    filename,
+    mimeType: "image/webp",
+    bytes: image.data.byteLength,
+    width: image.width,
+    height: image.height,
+    blurDataUrl: image.blur,
+  };
+}
+
+/** What went wrong, in words for the person uploading. */
+function uploadProblem(error: unknown): UploadResult {
+  if (error instanceof UploadError) return { error: error.message };
+  console.error("Upload failed", error);
+  return { error: "The upload didn't go through. Try again in a moment." };
+}
+
+const removeFiles = async (asset: { url: string | null; posterUrl: string | null }) => {
+  for (const url of [asset.url, asset.posterUrl]) if (url) await deleteMedia(url.replace(/^\/media\//, ""));
+};
+
 export async function uploadImage(form: FormData): Promise<UploadResult> {
   const { db } = await requireAdmin();
-  const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) return { error: "Choose an image first." };
   try {
-    const image = await processImage(Buffer.from(await file.arrayBuffer()));
-    const filename = file.name.slice(0, 120);
-    const base = `library/${slugify(filename.replace(/\.[^.]*$/, "")).slice(0, 48) || "image"}-${randomBytes(6).toString("hex")}`;
-    const key = image.still ? `${base}-anim.webp` : `${base}.webp`;
-    const stillKey = image.still && `${base}-still.webp`;
-    await writeMedia(key, image.data);
-    if (image.still && stillKey) await writeMedia(stillKey, image.still);
-    const row = await db.asset.create({
-      data: {
-        kind: image.still ? "GIF" : "IMAGE",
-        provider: "vercel-blob",
-        providerKey: key,
-        status: "READY",
-        url: mediaUrl(key),
-        posterUrl: stillKey && mediaUrl(stillKey),
-        filename,
-        mimeType: "image/webp",
-        bytes: image.data.byteLength,
-        width: image.width,
-        height: image.height,
-        blurDataUrl: image.blur,
-      },
-    });
+    const data = await store(form);
+    const { id } = await db.asset.create({ data });
     refresh();
-    return {
-      image: {
-        id: row.id,
-        url: mediaUrl(key),
-        still: row.posterUrl,
-        width: image.width,
-        height: image.height,
-        alt: "",
-        altGerman: "",
-        filename,
-      },
-    };
+    const { url, posterUrl: still, width, height, filename } = data;
+    return { image: { id, url, still, width, height, alt: "", altGerman: "", filename } };
   } catch (error) {
-    if (error instanceof UploadError) return { error: error.message };
-    console.error("Upload failed", error);
-    return { error: "The upload didn't go through. Try again in a moment." };
+    return uploadProblem(error);
+  }
+}
+
+/** Puts another file in an image's place, everywhere it is used. Its descriptions stay. */
+export async function replaceImage(form: FormData): Promise<UploadResult> {
+  const { db } = await requireAdmin();
+  const old = await db.asset.findUnique({ where: { id: String(form.get("id")) } });
+  if (!old?.url) return { error: "That image is already gone." };
+  const from = old.url;
+  try {
+    const data = await store(form);
+    const swap = <T extends string | null>(text: T) => (text === null ? text : swapPicture(text, from, data)) as T;
+    const swapGerman = (german: Prisma.JsonValue) =>
+      german && typeof german === "object" && !Array.isArray(german)
+        ? Object.fromEntries(Object.entries(german).map(([key, value]) => [key, typeof value === "string" ? swap(value) : value]))
+        : undefined;
+    const slugs = await db.$transaction(
+      async (tx) => {
+        const uses = (row: object) => JSON.stringify(row).includes(from);
+        const posts = (await tx.post.findMany({ select: holders.post })).filter((p) => p.coverId === old.id || uses(p));
+        const projects = (await tx.project.findMany({ select: holders.project })).filter((p) => p.coverId === old.id || uses(p));
+        const versions = await tx.postRevision.findMany({ where: { body: { contains: from } }, select: { id: true, body: true } });
+        await tx.asset.update({ where: { id: old.id }, data });
+        for (const { id, body, publishedBody, german, publishedGerman } of posts.filter(uses))
+          await tx.post.update({
+            where: { id },
+            data: {
+              body: swap(body),
+              publishedBody: swap(publishedBody),
+              german: swapGerman(german),
+              publishedGerman: swapGerman(publishedGerman),
+            },
+          });
+        for (const { id, body, german } of projects.filter(uses))
+          await tx.project.update({ where: { id }, data: { body: swap(body), german: swapGerman(german) } });
+        for (const { id, body } of versions) await tx.postRevision.update({ where: { id }, data: { body: swap(body) } });
+        return { posts: posts.map((p) => p.slug), projects: projects.map((p) => p.slug) };
+      },
+      { timeout: 20_000 },
+    );
+    invalidate.project(...slugs.projects);
+    invalidate.post(...slugs.posts);
+    // Everything points at the new file by now, so a failure here only leaves an old file behind
+    await removeFiles(old).catch((error) => console.error("Old files not removed", error));
+    refresh();
+    const { url, posterUrl: still, width, height, filename } = data;
+    return { image: { id: old.id, url, still, width, height, alt: old.alt, altGerman: old.altGerman ?? "", filename } };
+  } catch (error) {
+    return uploadProblem(error);
   }
 }
 
@@ -310,21 +363,10 @@ export async function deleteImage(_previous: ActionState, form: FormData): Promi
   const { db } = await requireAdmin();
   const asset = await db.asset.findUnique({ where: { id: String(form.get("id")) } });
   if (!asset?.url) return failed("That image is already gone.");
-  const uses = { contains: asset.url };
-  const usesGerman = { path: ["body"], string_contains: asset.url };
-  const [post, project] = await Promise.all([
-    db.post.findFirst({
-      where: {
-        OR: [{ coverId: asset.id }, { body: uses }, { publishedBody: uses }, { german: usesGerman }, { publishedGerman: usesGerman }],
-      },
-      select: { title: true },
-    }),
-    db.project.findFirst({ where: { OR: [{ coverId: asset.id }, { body: uses }, { german: usesGerman }] }, select: { title: true } }),
-  ]);
-  const used = post ?? project;
+  const [used] = (await findUses(db))(asset);
   if (used) return failed(`"${used.title}" uses this image. Take it out there first.`);
   await db.asset.delete({ where: { id: asset.id } });
-  for (const url of [asset.url, asset.posterUrl]) if (url) await deleteMedia(url.replace(/^\/media\//, ""));
+  await removeFiles(asset);
   refresh();
   return done("Deleted.");
 }
