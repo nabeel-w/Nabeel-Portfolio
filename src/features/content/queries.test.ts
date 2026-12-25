@@ -1,0 +1,74 @@
+import { cacheTag } from "next/cache";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { getDb } = vi.hoisted(() => ({ getDb: vi.fn() }));
+vi.mock("@/lib/db", () => ({ getDb }));
+
+const { getPost, getPosts, getProject, getProjects, getSite, getStages } = await import("./queries");
+
+describe("without a database", () => {
+  beforeEach(() => void getDb.mockReturnValue(null));
+
+  it("serves fallback content for every query", async () => {
+    expect((await getSite()).name).toBe("Nabeel Wasif");
+    expect((await getProjects())[0]).toMatchObject({ slug: "anonify", technologies: expect.arrayContaining(["TypeScript"]) });
+    expect((await getPosts()).map((p) => p.slug)[0]).toBe("journey-of-a-file-through-anonify");
+  });
+
+  it("lists posts newest first and links them to their project", async () => {
+    const posts = await getPosts();
+    expect(posts.map((p) => p.publishedAt)).toEqual(
+      posts
+        .map((p) => p.publishedAt)
+        .toSorted()
+        .reverse(),
+    );
+    expect(posts.every((p) => p.project?.slug === "anonify")).toBe(true);
+  });
+
+  it("marks one current and one upcoming stage", async () => {
+    const states = (await getStages()).map((s) => s.state);
+    expect(states.filter((s) => s === "now")).toHaveLength(1);
+    expect(states.filter((s) => s === "next")).toHaveLength(1);
+  });
+
+  it("returns null for unknown slugs and tags each entry", async () => {
+    expect(await getProject("nope")).toBeNull();
+    expect(await getPost("nope")).toBeNull();
+    expect(cacheTag).toHaveBeenCalledWith("project:nope");
+    expect(cacheTag).toHaveBeenCalledWith("post:nope");
+  });
+});
+
+describe("with a database", () => {
+  it("only asks for published posts whose date has passed", async () => {
+    const findMany = vi.fn().mockResolvedValue([]);
+    getDb.mockReturnValue({ post: { findMany } });
+    await getPosts();
+    expect(findMany.mock.calls[0][0].where).toMatchObject({
+      status: "PUBLISHED",
+      publishedBody: { not: null },
+      publishedAt: { lte: expect.any(Date) },
+    });
+  });
+
+  it("hides the link to an unpublished project", async () => {
+    const row = {
+      slug: "a",
+      title: "A",
+      excerpt: null,
+      publishedBody: "Hi",
+      readingMinutes: null,
+      publishedAt: new Date(),
+      updatedAt: new Date(),
+      project: { slug: "x", title: "X", status: "DRAFT" },
+    };
+    getDb.mockReturnValue({ post: { findMany: vi.fn().mockResolvedValue([row]) } });
+    expect((await getPosts())[0].project).toBeNull();
+  });
+
+  it("does not hide database errors", async () => {
+    getDb.mockReturnValue({ project: { findMany: vi.fn().mockRejectedValue(new Error("down")) } });
+    await expect(getProjects()).rejects.toThrow("down");
+  });
+});

@@ -1,0 +1,526 @@
+// Nabeel Wasif: portfolio data model
+// Shape inherited from AshyanPortfolio, reworked for a developer. See docs/02-architecture.md.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ── Auth (Better Auth core schema + `role`) ──────────────────
+
+enum Role {
+  ADMIN
+  EDITOR
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  role          Role      @default(EDITOR)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ── Assets: images and small GIFs only, never video ──────────
+
+enum AssetKind {
+  IMAGE
+  GIF
+  DOCUMENT
+}
+
+enum AssetStatus {
+  UPLOADING
+  READY
+  ERRORED
+}
+
+model Asset {
+  id            String      @id @default(cuid())
+  kind          AssetKind
+  /// Storage adapter id: "vercel-blob" or "local"
+  provider      String
+  providerKey   String
+  status        AssetStatus @default(UPLOADING)
+  url           String?
+  filename      String
+  mimeType      String
+  bytes         Int?
+  width         Int?
+  height        Int?
+  /// Tiny base64 placeholder for next/image placeholder="blur"
+  blurDataUrl   String?
+  dominantColor String?
+  /// Still frame shown for GIFs under reduced motion
+  posterUrl     String?
+  alt           String      @default("")
+  caption       String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  projectCovers  Project[]      @relation("ProjectCover")
+  projectGallery ProjectMedia[]
+  postCovers     Post[]         @relation("PostCover")
+
+  @@unique([provider, providerKey])
+  @@index([kind, status])
+}
+
+// ── Taxonomy ─────────────────────────────────────────────────
+
+/// Topic shared by projects and posts ("AI agents", "Privacy")
+model Tag {
+  id             String       @id @default(cuid())
+  name           String
+  slug           String       @unique
+  /// Old slugs keep redirecting after a rename
+  previousSlugs  String[]     @default([])
+  description    String?
+  order          Int          @default(0)
+  visible        Boolean      @default(true)
+  seoTitle       String?
+  seoDescription String?
+  projects       ProjectTag[]
+  posts          PostTag[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([order])
+}
+
+enum TechnologyGroup {
+  LANGUAGE
+  FRONTEND
+  BACKEND
+  DATA
+  AI
+  INFRA
+}
+
+model Technology {
+  id       String              @id @default(cuid())
+  name     String
+  slug     String              @unique
+  group    TechnologyGroup
+  url      String?
+  /// Shown in the home page stack
+  featured Boolean             @default(false)
+  order    Int                 @default(0)
+  projects ProjectTechnology[]
+
+  @@index([group, order])
+}
+
+// ── Work ─────────────────────────────────────────────────────
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+/// Where the product itself stands, separate from whether its page is published
+enum ProjectStage {
+  BUILDING
+  LIVE
+  SHIPPED
+  RETIRED
+}
+
+model Project {
+  id            String        @id @default(cuid())
+  slug          String        @unique
+  previousSlugs String[]      @default([])
+  title         String
+  /// One line on the card
+  tagline       String?
+  /// Up to 160 characters, doubles as the meta description
+  summary       String?
+  /// Case study in Markdown
+  body          String?
+  organisation  String?
+  role          String?
+  startedAt     DateTime?     @db.Date
+  endedAt       DateTime?     @db.Date
+  stage         ProjectStage  @default(BUILDING)
+  repoUrl       String?
+  liveUrl       String?
+  docsUrl       String?
+  /// [{ label, value }]: facts the owner has checked
+  highlights    Json?
+  featured      Boolean       @default(false)
+  order         Int           @default(0)
+  status        PublishStatus @default(DRAFT)
+  publishedAt   DateTime?
+
+  coverId String?
+  cover   Asset?  @relation("ProjectCover", fields: [coverId], references: [id], onDelete: SetNull)
+
+  gallery      ProjectMedia[]
+  tags         ProjectTag[]
+  technologies ProjectTechnology[]
+  posts        Post[]
+
+  seoTitle       String?
+  seoDescription String?
+  share          Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([status, featured, order])
+}
+
+model ProjectMedia {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assetId   String
+  asset     Asset   @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  order     Int     @default(0)
+
+  @@index([projectId, order])
+}
+
+model ProjectTag {
+  projectId String
+  tagId     String
+  /// 0 = primary
+  order     Int     @default(0)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, tagId])
+  @@index([tagId])
+}
+
+model ProjectTechnology {
+  projectId    String
+  technologyId String
+  order        Int        @default(0)
+  project      Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  technology   Technology @relation(fields: [technologyId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, technologyId])
+  @@index([technologyId])
+}
+
+// ── Blog ─────────────────────────────────────────────────────
+
+model Series {
+  id          String  @id @default(cuid())
+  title       String
+  slug        String  @unique
+  description String?
+  posts       Post[]
+}
+
+model Post {
+  id             String        @id @default(cuid())
+  slug           String        @unique
+  previousSlugs  String[]      @default([])
+  title          String
+  excerpt        String?
+  /// Draft Markdown
+  body           String        @default("")
+  /// Live Markdown, null until first publish
+  publishedBody  String?
+  readingMinutes Int?
+  status         PublishStatus @default(DRAFT)
+  /// A future date schedules the post
+  publishedAt    DateTime?
+
+  coverId     String?
+  cover       Asset?   @relation("PostCover", fields: [coverId], references: [id], onDelete: SetNull)
+  projectId   String?
+  project     Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  seriesId    String?
+  series      Series?  @relation(fields: [seriesId], references: [id], onDelete: SetNull)
+  seriesOrder Int?
+
+  tags      PostTag[]
+  revisions PostRevision[]
+
+  seoTitle       String?
+  seoDescription String?
+  share          Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([status, publishedAt])
+  @@index([projectId])
+  @@index([seriesId, seriesOrder])
+}
+
+model PostTag {
+  postId String
+  tagId  String
+  order  Int    @default(0)
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+  @@index([tagId])
+}
+
+model PostRevision {
+  id        String   @id @default(cuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  authorId  String?
+  createdAt DateTime @default(now())
+
+  @@index([postId, createdAt])
+}
+
+// ── Journey: the "stage select" map ──────────────────────────
+
+enum MilestoneKind {
+  WORK
+  EDUCATION
+  PLACE
+}
+
+model Milestone {
+  id           String        @id @default(cuid())
+  kind         MilestoneKind
+  title        String
+  organisation String?
+  url          String?
+  city         String?
+  country      String?
+  latitude     Float?
+  longitude    Float?
+  remote       Boolean       @default(false)
+  summary      String?
+  /// Null = coming up, date not announced
+  startedAt    DateTime?     @db.Date
+  /// Null with a start date = present
+  endedAt      DateTime?     @db.Date
+  order        Int           @default(0)
+  visible      Boolean       @default(true)
+
+  @@index([visible, startedAt])
+}
+
+// ── Pages and sections: the visual editor ────────────────────
+// Drafts live in `data`; publishing copies them to `publishedData`, the only thing the site reads.
+
+model Page {
+  id             String         @id @default(cuid())
+  slug           String         @unique
+  title          String
+  seoTitle       String?
+  seoDescription String?
+  share          Json?
+  status         PublishStatus  @default(DRAFT)
+  publishedAt    DateTime?
+  sections       Section[]
+  revisions      PageRevision[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model Section {
+  id               String   @id @default(cuid())
+  pageId           String
+  page             Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  /// Must match a key in src/features/sections/registry
+  type             String
+  order            Int      @default(0)
+  visible          Boolean  @default(true)
+  publishedOrder   Int?
+  publishedVisible Boolean  @default(false)
+  data             Json
+  publishedData    Json?
+  updatedAt        DateTime @updatedAt
+
+  @@index([pageId, order])
+  @@index([pageId, publishedVisible, publishedOrder])
+}
+
+model PageRevision {
+  id        String   @id @default(cuid())
+  pageId    String
+  page      Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  snapshot  Json
+  authorId  String?
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([pageId, createdAt])
+}
+
+/// Single row (id = "site")
+model SiteSettings {
+  id           String   @id @default("site")
+  name         String   @default("Nabeel Wasif")
+  role         String   @default("Software Engineer")
+  location     String?
+  email        String?
+  /// [{ label, url }], also used for sameAs in JSON-LD
+  socials      Json?
+  /// Factual bio for llms.txt and Person JSON-LD
+  bio          String?
+  availability String?
+  cvUrl        String?
+  share        Json?
+  updatedAt    DateTime @updatedAt
+}
+
+model ContactSubmission {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  company   String?
+  message   String
+  source    String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([read, createdAt])
+}
+
+// ── First-party, cookieless analytics ────────────────────────
+
+enum EventType {
+  PAGEVIEW
+  PROJECT_OPEN
+  POST_READ // value = 25 | 50 | 75 | 100
+  REPO_CLICK
+  DEMO_CLICK
+  CV_DOWNLOAD
+  CTA_CLICK
+  OUTBOUND_CLICK
+  CONTACT_SUBMIT
+}
+
+enum TrafficSource {
+  DIRECT
+  SEARCH
+  AI
+  SOCIAL
+  REFERRAL
+  EMAIL
+  PAID
+}
+
+model AnalyticsEvent {
+  id          String        @id @default(cuid())
+  type        EventType
+  /// Daily-rotating salted hash, no cookies and no stored IP
+  visitorHash String
+  sessionHash String
+  path        String
+  projectId   String?
+  postId      String?
+  value       Float?
+  label       String?
+  referrer    String?
+  source      TrafficSource @default(DIRECT)
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  country     String?
+  device      String?
+  browser     String?
+  createdAt   DateTime      @default(now())
+
+  @@index([createdAt])
+  @@index([type, createdAt])
+  @@index([visitorHash, createdAt])
+  @@index([path, createdAt])
+}
+
+/// Nightly rollup per UTC day and path ("*" = whole site)
+model AnalyticsDaily {
+  id          String   @id @default(cuid())
+  day         DateTime @db.Date
+  path        String
+  pageviews   Int      @default(0)
+  visitors    Int      @default(0)
+  sessions    Int      @default(0)
+  /// Mean furthest read depth (0 to 100) per reading session
+  avgReadPct  Float?
+  repoClicks  Int      @default(0)
+  demoClicks  Int      @default(0)
+  cvDownloads Int      @default(0)
+  ctaClicks   Int      @default(0)
+  leads       Int      @default(0)
+
+  @@unique([day, path])
+}
+
+/// Daily breakdowns: dim = source | referrer | device | country | browser | cta | outbound
+model AnalyticsDailyDim {
+  id        String   @id @default(cuid())
+  day       DateTime @db.Date
+  dim       String
+  key       String
+  visitors  Int      @default(0)
+  sessions  Int      @default(0)
+  pageviews Int      @default(0)
+  clicks    Int      @default(0)
+  leads     Int      @default(0)
+
+  @@unique([day, dim, key])
+}

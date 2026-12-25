@@ -1,0 +1,38 @@
+import { describe, expect, it, vi } from "vitest";
+import { longDate, period } from "./dates";
+import { readingMinutes } from "./reading";
+import { siteUrl } from "./site-url";
+
+describe("period", () => {
+  const sep = new Date("2025-09-01");
+  it("covers finished, current, single-month and unannounced", () => {
+    expect(period(new Date("2025-02-01"), new Date("2025-08-01"))).toBe("Feb 2025 to Aug 2025");
+    expect(period(sep, null)).toMatch(/^Sept? 2025 to now$/);
+    expect(period(sep, sep)).toMatch(/^Sept? 2025$/);
+    expect(period(null, null)).toBeNull();
+  });
+});
+
+it("formats dates in UTC, whatever the server's time zone", () => {
+  expect(longDate("2026-09-05T23:59:00Z")).toBe("5 September 2026");
+});
+
+describe("readingMinutes", () => {
+  it("never returns less than a minute", () => expect(readingMinutes("")).toBe(1));
+  it("counts words but not link targets", () => {
+    const link = "[word](https://example.com/a/very/long/path/that/is/not/read)";
+    expect(readingMinutes(Array(440).fill(link).join(" "))).toBe(2);
+  });
+});
+
+describe("siteUrl", () => {
+  it("removes a trailing slash from the configured origin", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://example.com/");
+    expect(siteUrl("/blog")).toBe("https://example.com/blog");
+  });
+  it("uses Vercel's production host when nothing is configured", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "nabeel.example.com");
+    expect(siteUrl()).toBe("https://nabeel.example.com");
+  });
+});
