@@ -30,10 +30,29 @@ export const site = {
   ],
 };
 
+export type SeedImage = { key: string; width: number; height: number; alt: string; still: string | null };
+
+const workflow: SeedImage = {
+  key: "blog/anonify-workflow-anim.webp",
+  width: 1200,
+  height: 534,
+  alt: "Anonify in use: suggestions are reviewed and a redacted file is exported",
+  still: "blog/anonify-workflow-still.webp",
+};
+const journey: SeedImage = {
+  key: "blog/anonify-journey.webp",
+  width: 1536,
+  height: 1024,
+  alt: "Diagram of a file moving through Anonify, from upload to verified download",
+  still: null,
+};
+export const images = [workflow, journey];
+
 export const projects = [
   {
     slug: "anonify",
     title: "Anonify 2.0",
+    cover: workflow as SeedImage | null,
     tagline: "Redaction that actually removes the data",
     summary: "An open-source tool that finds sensitive details in documents, lets a person decide, and removes them for good.",
     role: "Creator and maintainer",
@@ -75,6 +94,7 @@ It handles PDF, Word, Excel, PowerPoint, email, whole mailboxes, CSV, plain text
   {
     slug: "code-space",
     title: "CodeSpace",
+    cover: null,
     tagline: "Write and run code in the browser",
     summary: "An online coding sandbox that runs code people submit, inside a container with every language runtime it needs.",
     role: "Creator",
@@ -99,6 +119,7 @@ Building it taught me how a server starts and controls other processes, and how 
   {
     slug: "anonify-original",
     title: "Anonify, the original",
+    cover: null,
     tagline: "The prototype that made version two necessary",
     summary: "A PDF redaction tool built with classic language processing, and the reason Anonify 2.0 exists.",
     role: "Creator, with a team of four",

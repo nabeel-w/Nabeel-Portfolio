@@ -8,6 +8,8 @@ export const invalidate = {
   project(...slugs: string[]) {
     updateTag(tags.projects);
     for (const slug of slugs) updateTag(tags.project(slug));
+    // Posts show the title of the project they are about
+    updateTag(tags.posts);
   },
   post(...slugs: string[]) {
     updateTag(tags.posts);

@@ -9,6 +9,12 @@ export function period(start: Date | null, end: Date | null): string | null {
   return from === to ? from : `${from} to ${to}`;
 }
 
-const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+/** Where the author lives. A post published just after midnight should carry that day's date. Change to Europe/Berlin after the move. */
+const HOME_TIME_ZONE = "Asia/Kolkata";
+
+const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: HOME_TIME_ZONE });
+const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: HOME_TIME_ZONE });
 
 export const longDate = (iso: string) => day.format(new Date(iso));
+
+export const longDateTime = (iso: string) => `${longDate(iso)}, ${clock.format(new Date(iso))}`;

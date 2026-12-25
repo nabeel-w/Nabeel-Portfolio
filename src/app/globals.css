@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *):not(.room, .room *));
 
 /* Two worlds: the code (default, near black) and the white room (.room), where people read. */
 :root,
@@ -36,6 +36,7 @@
 }
 
 .room {
+  color-scheme: light;
   --background: #f2f5ef;
   --foreground: #0a120d;
   --muted-foreground: #47564c;
@@ -202,4 +203,73 @@
 }
 [data-scene="ready"] .hero-figure {
   opacity: 0;
+}
+
+/* Rich text editor: borrows .prose-room, adds what only editing needs */
+.ProseMirror {
+  > :first-child {
+    margin-top: 0;
+  }
+  figure {
+    width: fit-content;
+    max-width: 100%;
+    border: 2px solid transparent;
+  }
+  .ProseMirror-selectednode {
+    border-color: var(--ring);
+  }
+  figcaption {
+    color: var(--muted-foreground);
+    font-size: 1rem;
+  }
+  p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: var(--muted-foreground);
+    pointer-events: none;
+  }
+}
+.prose-room {
+  blockquote {
+    border-left: 3px solid var(--accent-ink);
+    padding-left: 1.25em;
+    font-style: italic;
+  }
+  h3 {
+    font-size: 1.375rem;
+    margin-top: 1.6em;
+  }
+  :not(pre) > code {
+    background: var(--card);
+    padding: 0.1em 0.3em;
+  }
+  pre {
+    background: #050a07;
+    color: #eef2ea;
+    padding: 1.1em 1.25em;
+    overflow-x: auto;
+    font-size: 0.9375rem;
+  }
+  table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+  }
+  th,
+  td {
+    border: 1px solid var(--border);
+    padding: 0.5em 0.8em;
+    text-align: left;
+    vertical-align: top;
+    min-width: 6rem;
+  }
+  hr {
+    border-color: var(--border);
+    margin-block: 2.5em;
+  }
+  li > p + ul,
+  li > p + ol {
+    margin-top: 0.6em;
+  }
 }

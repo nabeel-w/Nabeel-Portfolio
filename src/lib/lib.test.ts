@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { longDate, period } from "./dates";
+import { longDate, longDateTime, period } from "./dates";
 import { readingMinutes } from "./reading";
 import { siteUrl } from "./site-url";
 
@@ -13,8 +13,9 @@ describe("period", () => {
   });
 });
 
-it("formats dates in UTC, whatever the server's time zone", () => {
-  expect(longDate("2026-09-05T23:59:00Z")).toBe("5 September 2026");
+it("dates posts by the author's clock, not the server's", () => {
+  expect(longDate("2026-12-25T22:05:00Z")).toBe("26 December 2026");
+  expect(longDateTime("2026-12-25T22:05:00Z")).toBe("26 December 2026, 03:35");
 });
 
 describe("readingMinutes", () => {

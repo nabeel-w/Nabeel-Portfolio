@@ -2,7 +2,8 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { serialise } from "@/features/seo/json-ld";
 import { HeroStage } from "./hero-stage";
-import { Markdown, parseImageTitle } from "./markdown";
+import { parseImageTitle } from "@/lib/image-title";
+import { Markdown } from "./markdown";
 
 const startHeroScene = vi.hoisted(() => vi.fn());
 vi.mock("./hero-scene", () => ({ startHeroScene }));

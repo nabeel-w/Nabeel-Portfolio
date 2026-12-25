@@ -81,6 +81,16 @@ model Verification {
 
 // ── Assets: images and small GIFs only, never video ──────────
 
+/// Sign-in attempts per address, shared by every server instance
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rate_limit")
+}
+
 enum AssetKind {
   IMAGE
   GIF

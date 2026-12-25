@@ -20,12 +20,34 @@ async function main() {
   for (const [order, tech] of content.technologies.entries())
     await db.technology.upsert({ where: { slug: tech.slug }, update: {}, create: { ...tech, order } });
 
-  for (const [order, { technologies, startedAt, endedAt, ...project }] of content.projects.entries())
+  for (const image of content.images)
+    await db.asset.upsert({
+      where: { provider_providerKey: { provider: "vercel-blob", providerKey: image.key } },
+      update: {},
+      create: {
+        kind: image.still ? "GIF" : "IMAGE",
+        provider: "vercel-blob",
+        providerKey: image.key,
+        status: "READY",
+        url: `/media/${image.key}`,
+        posterUrl: image.still && `/media/${image.still}`,
+        filename: image.key.split("/").at(-1)!,
+        mimeType: "image/webp",
+        width: image.width,
+        height: image.height,
+        alt: image.alt,
+      },
+    });
+  const cover = (image: content.SeedImage | null) =>
+    image ? { connect: { provider_providerKey: { provider: "vercel-blob", providerKey: image.key } } } : undefined;
+
+  for (const [order, { technologies, cover: image, startedAt, endedAt, ...project }] of content.projects.entries())
     await db.project.upsert({
       where: { slug: project.slug },
       update: {},
       create: {
         ...project,
+        cover: cover(image),
         order,
         featured: order === 0,
         startedAt: date(startedAt),
@@ -37,12 +59,13 @@ async function main() {
     });
 
   await db.series.upsert({ where: { slug: series.slug }, update: {}, create: series });
-  for (const { project, publishedAt, body, ...post } of posts)
+  for (const { project, publishedAt, body, cover: image, ...post } of posts)
     await db.post.upsert({
       where: { slug: post.slug },
       update: {},
       create: {
         ...post,
+        cover: cover(image),
         body,
         publishedBody: body,
         readingMinutes: readingMinutes(body),

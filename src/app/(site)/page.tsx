@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { CoverImage } from "@/components/site/cover-image";
 import { SiteHeader } from "@/components/site/header";
 import { HeroStage } from "@/components/site/hero-stage";
 import { Journey } from "@/components/site/journey";
@@ -61,18 +62,7 @@ export default async function HomePage() {
           </h2>
           {lead && (
             <article className="mt-12 grid items-center gap-x-14 gap-y-8 lg:grid-cols-[1.35fr_1fr]">
-              <picture>
-                <source media="(prefers-reduced-motion: reduce)" srcSet="/media/blog/anonify-workflow-still.webp" />
-                {}
-                <img
-                  src="/media/blog/anonify-workflow-anim.webp"
-                  alt="Anonify in use: suggestions are reviewed and a redacted file is exported"
-                  width={1200}
-                  height={534}
-                  loading="lazy"
-                  className="h-auto w-full rounded-sm"
-                />
-              </picture>
+              {lead.cover && <CoverImage cover={lead.cover} sizes="(min-width: 1024px) 42rem, 92vw" className="rounded-sm" />}
               <div>
                 <h3 className="text-heading">{lead.title}</h3>
                 <p className="mt-4">{lead.summary}</p>
@@ -117,15 +107,7 @@ export default async function HomePage() {
             </h2>
             <article className="mt-12 grid items-center gap-x-14 gap-y-8 lg:grid-cols-[1fr_1.35fr]">
               <div className="lg:order-2">
-                <Image
-                  src="/media/blog/anonify-journey.webp"
-                  alt=""
-                  width={1536}
-                  height={1024}
-                  quality={85}
-                  sizes="(min-width: 1024px) 42rem, 92vw"
-                  className="h-auto w-full rounded-sm"
-                />
+                {latest.cover && <CoverImage cover={latest.cover} sizes="(min-width: 1024px) 42rem, 92vw" className="rounded-sm" />}
               </div>
               <div>
                 <p className="text-muted-foreground">Latest, {longDate(latest.publishedAt)}</p>
