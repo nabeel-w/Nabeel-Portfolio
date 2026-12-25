@@ -95,6 +95,51 @@ async function runner(frameWidth, frameHeight) {
 }
 await runner(240, 320);
 
+/**
+ * Error pages: cuts a sheet into one row of frames standing on the same ground line.
+ * `mirror` turns frames around, `floating` ones keep their height, `centre` lines the frames up by the boots.
+ */
+async function sprite(name, { columns, rows, width, height, mirror = [], floating = [], centre = false }) {
+  const sheet = `assets/character/${name}.png`;
+  const meta = await sharp(sheet).metadata();
+  const cell = { width: meta.width / columns, height: meta.height / rows };
+  const ground = Math.round(cell.height * 0.96);
+  const strip = [];
+  for (let i = 0; i < columns * rows; i++) {
+    const area = { left: (i % columns) * cell.width, top: Math.floor(i / columns) * cell.height, ...cell };
+    const cut = sharp(sheet).extract(area).ensureAlpha();
+    const { data } = await (mirror.includes(i) ? cut.flop() : cut).raw().toBuffer({ resolveWithObject: true });
+    let bottom = 0;
+    for (let at = 3; at < data.length; at += 4) {
+      // Faint specks around the figure would show as dirt on a light page
+      if (data[at] < 24) data[at] = 0;
+      if (data[at] > 200) bottom = Math.floor(at / 4 / cell.width);
+    }
+    let [sum, count] = [0, 0];
+    for (let y = Math.max(0, bottom - 40); y <= bottom; y++)
+      for (let x = 0; x < cell.width; x++) if (data[(y * cell.width + x) * 4 + 3] > 200) [sum, count] = [sum + x, count + 1];
+    const right = centre ? Math.round(cell.width / 2 - sum / count) : 0;
+    const down = floating.includes(i) ? 0 : ground - bottom;
+    const pad = 200;
+    const placed = await sharp(data, { raw: { ...cell, channels: 4 } })
+      .extend({ top: pad, bottom: pad, left: pad, right: pad, background: "#0000" })
+      .png()
+      .toBuffer();
+    const moved = await sharp(placed)
+      .extract({ left: pad - right, top: pad - down, ...cell })
+      .png()
+      .toBuffer();
+    strip.push({ input: await sharp(moved).resize(width, height).png().toBuffer(), left: i * width, top: 0 });
+  }
+  const file = await sharp({ create: { width: width * strip.length, height, channels: 4, background: "#0000" } })
+    .composite(strip)
+    .webp({ quality: 74, alphaQuality: 80, effort: 6 })
+    .toFile(`${OUT}/${name}.webp`);
+  console.log(`${name}.webp ${file.width}x${file.height} ${Math.round(file.size / 1024)} KB`);
+}
+await sprite("lost", { columns: 4, rows: 2, width: 330, height: 440, mirror: [4, 5], centre: true });
+await sprite("knockout", { columns: 2, rows: 3, width: 440, height: 440, floating: [2] });
+
 await mkdir("assets/media/blog", { recursive: true });
 await sharp("assets/blog/anonify-journey.jpg").webp({ quality: 88 }).toFile("assets/media/blog/anonify-journey.webp");
 await sharp("assets/blog/anonify-workflow.gif", { animated: true })

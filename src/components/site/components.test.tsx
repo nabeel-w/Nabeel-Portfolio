@@ -5,6 +5,7 @@ import { HeroStage } from "./hero-stage";
 import { mainHeadings } from "@/lib/headings";
 import { parseImageTitle } from "@/lib/image-title";
 import { Markdown } from "./markdown";
+import { SomethingBroke } from "./something-broke";
 
 const startHeroScene = vi.hoisted(() => vi.fn());
 vi.mock("./hero-scene", () => ({ startHeroScene }));
@@ -56,6 +57,16 @@ describe("Markdown", () => {
     expect(parseImageTitle("300x200")).toEqual({ width: 300, height: 200, caption: "" });
     expect(parseImageTitle("Just words").caption).toBe("Just words");
   });
+});
+
+it("says what broke, tries again, and hides the knocked-out character from screen readers", () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const retry = vi.fn();
+  const { container } = render(<SomethingBroke error={new Error("boom")} retry={retry} />);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Something broke");
+  expect(container.querySelector(".sprite-knockout")).toHaveAttribute("aria-hidden", "true");
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(retry).toHaveBeenCalledOnce();
 });
 
 it("escapes < in JSON-LD", () => expect(serialise({ a: "</script>" })).not.toContain("<"));
