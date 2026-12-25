@@ -27,7 +27,7 @@ export async function BlogView({ locale }: { locale: Locale }) {
             </p>
             <div>
               <h2 className="text-heading">
-                <ItemLink className="hover:underline" locale={locale} lang={post.lang} path={`/blog/${post.slug}`}>
+                <ItemLink className="decode hover:underline" locale={locale} lang={post.lang} path={`/blog/${post.slug}`}>
                   {post.title}
                 </ItemLink>
               </h2>
