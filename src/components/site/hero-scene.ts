@@ -14,6 +14,7 @@ import {
   Vector2,
   WebGLRenderer,
 } from "three";
+import { QUALITY, watchPace } from "./pace";
 
 /** The languages the owner lives in, plus code. Whole letters only, no combining marks. */
 const GLYPHS = [
@@ -131,7 +132,7 @@ export async function startHeroScene({ hero, image, depthUrl, fontFamily, signal
   if (signal.aborted) return depth.dispose();
 
   const renderer = new WebGLRenderer({ alpha: true, antialias: false, powerPreference: "low-power" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  let quality: (typeof QUALITY)[number] = QUALITY[0];
   const canvas = renderer.domElement;
   canvas.setAttribute("aria-hidden", "true");
   canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
@@ -178,7 +179,7 @@ export async function startHeroScene({ hero, image, depthUrl, fontFamily, signal
 
   function buildRain(width: number, height: number) {
     const wide = width >= 768;
-    const columns = Math.round(width / (wide ? 58 : 44));
+    const columns = Math.round((width / (wide ? 58 : 44)) * quality.density);
     const cells: number[] = [];
     const props: number[] = [];
     for (let c = 0; c < columns; c++) {
@@ -215,6 +216,7 @@ export async function startHeroScene({ hero, image, depthUrl, fontFamily, signal
   function resize() {
     const box = hero.getBoundingClientRect();
     const art = image.getBoundingClientRect();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality.ratio));
     renderer.setSize(box.width, box.height, false);
     camera.right = box.width;
     camera.top = box.height;
@@ -249,8 +251,14 @@ export async function startHeroScene({ hero, image, depthUrl, fontFamily, signal
   // Behind the splash screen nobody saw it, so play it again
   document.addEventListener("splash-done", sweep, { signal });
 
+  const pace = watchPace((step) => {
+    quality = step;
+    resize();
+  });
+
   function draw(now: number) {
     frame = 0;
+    pace(now);
     const time = now / 1000;
     u.time.value = rainMaterial.uniforms.time.value = time;
     u.pointer.value.x += (target.x - u.pointer.value.x) * 0.06;

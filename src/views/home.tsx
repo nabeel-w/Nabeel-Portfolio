@@ -92,7 +92,7 @@ export async function HomeView({ locale }: { locale: Locale }) {
               {others.map((project) => (
                 <li key={project.slug} className="border-t pt-6">
                   <h3 className="text-2xl">
-                    <ItemLink className="hover:underline" locale={locale} lang={project.lang} path={`/work/${project.slug}`}>
+                    <ItemLink className="decode hover:underline" locale={locale} lang={project.lang} path={`/work/${project.slug}`}>
                       {project.title}
                     </ItemLink>
                   </h3>
@@ -121,7 +121,7 @@ export async function HomeView({ locale }: { locale: Locale }) {
                 <div>
                   <p className="text-muted-foreground">{text.latest(longDate(latest.publishedAt, locale))}</p>
                   <h3 className="mt-3 text-heading">
-                    <ItemLink className="hover:underline" locale={locale} lang={latest.lang} path={`/blog/${latest.slug}`}>
+                    <ItemLink className="decode hover:underline" locale={locale} lang={latest.lang} path={`/blog/${latest.slug}`}>
                       {latest.title}
                     </ItemLink>
                   </h3>
@@ -139,7 +139,7 @@ export async function HomeView({ locale }: { locale: Locale }) {
                   <li key={post.slug} className="border-t pt-6">
                     <p className="text-muted-foreground">{longDate(post.publishedAt, locale)}</p>
                     <h3 className="mt-2 text-2xl">
-                      <ItemLink className="hover:underline" locale={locale} lang={post.lang} path={`/blog/${post.slug}`}>
+                      <ItemLink className="decode hover:underline" locale={locale} lang={post.lang} path={`/blog/${post.slug}`}>
                         {post.title}
                       </ItemLink>
                     </h3>

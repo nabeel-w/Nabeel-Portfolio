@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { DecodeTitles } from "@/components/site/decode";
 import { SiteFooter } from "@/components/site/footer";
 import { VisitCounter } from "@/components/site/visit-counter";
 import { getSite, getStages } from "@/features/content/queries";
@@ -19,6 +20,7 @@ export async function SiteShell({ locale, children }: { locale: Locale; children
       {locale === "de" && <StillLearning />}
       <SiteFooter site={site} locale={locale} />
       <VisitCounter />
+      <DecodeTitles />
       <JsonLd data={siteGraph(site, stages)} />
     </>
   );

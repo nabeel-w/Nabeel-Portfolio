@@ -189,6 +189,21 @@
   margin-left: 0.12em;
   background: var(--phosphor);
 }
+/* Titles that spell themselves out, see components/site/decode.tsx. The empty text after the slash keeps it from being read aloud */
+.decode {
+  display: inline-block;
+  position: relative;
+}
+.decode[data-decode] {
+  color: transparent;
+}
+.decode[data-decode]::after {
+  content: attr(data-decode);
+  content: attr(data-decode) / "";
+  position: absolute;
+  inset: 0;
+  color: var(--accent-ink);
+}
 @media (prefers-reduced-motion: no-preference) {
   .cursor {
     animation: blink 1.1s steps(1) infinite;
