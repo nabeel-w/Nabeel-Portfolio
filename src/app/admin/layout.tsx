@@ -18,7 +18,13 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           <Mark className="size-9 text-accent-ink" />
           <span className="pt-1 font-display">See the site</span>
         </Link>
-        <AdminNav />
+        <AdminNav
+          unread={
+            <Suspense>
+              <Unread />
+            </Suspense>
+          }
+        />
       </aside>
       <main className="min-w-0 px-5 py-8 sm:px-10 lg:py-12">
         <Suspense fallback={<p>Loading…</p>}>
@@ -27,6 +33,12 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
       </main>
     </div>
   );
+}
+
+async function Unread() {
+  const { db } = await requireAdmin();
+  const count = await db.contactSubmission.count({ where: { read: false } });
+  return count > 0 && <span className="ml-2 font-bold text-accent-ink">{count} new</span>;
 }
 
 async function Guard({ children }: { children: React.ReactNode }) {

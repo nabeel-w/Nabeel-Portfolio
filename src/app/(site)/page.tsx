@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { ContactForm } from "@/components/site/contact-form";
 import { CoverImage } from "@/components/site/cover-image";
 import { SiteHeader } from "@/components/site/header";
 import { HeroStage } from "@/components/site/hero-stage";
@@ -151,14 +152,16 @@ export default async function HomePage() {
           <p className="mt-5 max-w-[30rem] text-lg text-muted-foreground">
             Always happy to talk about AI agents in real products, privacy engineering or open source.
           </p>
-          <p className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-5">
-            {site.socials
-              .toSorted((a) => (a.label === "LinkedIn" ? -1 : 1))
-              .map((s, i) => (
-                <a key={s.url} href={s.url} rel="me noopener" className={i === 0 ? cta : "text-link"}>
-                  {i === 0 ? `Message me on ${s.label}` : s.label}
-                </a>
-              ))}
+          <div className="mt-9">
+            <ContactForm />
+          </div>
+          <p className="mt-10 flex flex-wrap gap-x-7 gap-y-3 text-muted-foreground">
+            Or find me on
+            {site.socials.map((s) => (
+              <a key={s.url} href={s.url} rel="me noopener" className="text-link text-foreground">
+                {s.label}
+              </a>
+            ))}
           </p>
         </div>
         <Image

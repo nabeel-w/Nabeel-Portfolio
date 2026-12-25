@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Site } from "@/features/content/queries";
 
 export function SiteFooter({ site }: { site: Site }) {
@@ -15,6 +16,11 @@ export function SiteFooter({ site }: { site: Site }) {
               </a>
             </li>
           ))}
+          <li>
+            <Link className="text-link" href="/privacy">
+              Privacy
+            </Link>
+          </li>
           <li>
             <a className="text-link" href="/feed.xml">
               RSS
