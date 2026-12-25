@@ -51,13 +51,14 @@ The character is a flat picture with a depth map. The shader shifts near parts m
 
 ## Commands
 
-| Command                                    | What it does                                                |
-| ------------------------------------------ | ----------------------------------------------------------- |
-| `pnpm dev`                                 | Runs the site at localhost:3000                             |
-| `pnpm lint`, `pnpm typecheck`, `pnpm test` | Tell me I'm wrong, in three different ways                  |
-| `pnpm build`                               | Production build                                            |
-| `pnpm art:build`                           | Rebuilds web images, the depth map and icons from `assets/` |
-| `pnpm media:push`                          | Copies the starting blog images to the Blob store           |
+| Command                                    | What it does                                                         |
+| ------------------------------------------ | -------------------------------------------------------------------- |
+| `pnpm dev`                                 | Runs the site at localhost:3000                                      |
+| `pnpm lint`, `pnpm typecheck`, `pnpm test` | Tell me I'm wrong, in three different ways                           |
+| `pnpm build`                               | Production build                                                     |
+| `pnpm art:build`                           | Rebuilds web images, the depth map and icons from `assets/`          |
+| `pnpm backup:restore 2026-12-26`           | Shows a nightly backup, and with `--write` puts back what is missing |
+| `pnpm media:push`                          | Copies the starting blog images to the Blob store                    |
 
 ## House rules
 

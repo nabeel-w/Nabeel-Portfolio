@@ -289,3 +289,9 @@ test("nothing flashes faster than three times a second", async ({ page }) => {
     expect(fast, path).toEqual([]);
   }
 });
+
+test("the health check answers and gives nothing away", async ({ request }) => {
+  const response = await request.get("/api/health");
+  expect(response.status()).toBe(200);
+  expect(Object.keys(await response.json()).sort()).toEqual(["backup", "database", "ok"]);
+});

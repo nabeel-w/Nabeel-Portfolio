@@ -1,0 +1,25 @@
+name: Watch the live site
+
+# When this fails, GitHub emails whoever last changed the schedule below
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  watch:
+    name: Is the site up?
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE: https://nabeel-portfolio-nu.vercel.app
+    steps:
+      # Three tries a minute apart, so a short hiccup sends no email
+      - name: Pages, database and backups
+        run: |
+          for path in / /de /blog /api/health; do
+            curl --fail --silent --show-error --location --max-time 30 --retry 3 --retry-delay 60 --retry-all-errors \
+              --user-agent "uptime-check-bot" --output /dev/null --write-out "$path %{http_code} %{time_total}s\n" "$SITE$path"
+          done
