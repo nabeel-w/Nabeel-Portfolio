@@ -30,3 +30,5 @@ jobs:
       - run: pnpm test
       # No secrets needed: without a database the site builds from src/content
       - run: pnpm build
+      # Uses the Chrome that comes with the runner
+      - run: pnpm test:e2e
