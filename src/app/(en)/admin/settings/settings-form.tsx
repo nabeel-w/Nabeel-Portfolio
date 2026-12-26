@@ -1,11 +1,16 @@
 "use client";
 
+import { LinkIcon } from "lucide-react";
+import { useState } from "react";
 import { AdminForm, FormStatus, SubmitButton, TextArea, TextField, useAdminForm } from "@/components/admin/form";
+import { SharePreview } from "@/components/admin/share-preview";
+import { BrandIcon, brandOf } from "@/components/brand/brand-icon";
 import { Input } from "@/components/ui/input";
 import { saveSettings } from "@/features/admin/actions";
 import { GermanSection } from "@/components/admin/german-section";
 import type { SiteGerman } from "@/features/content/german";
 import type { Site } from "@/features/content/queries";
+import type { Locale } from "@/i18n/locale";
 import { CvField } from "./cv-field";
 
 function SocialsError() {
@@ -13,7 +18,38 @@ function SocialsError() {
   return error ? <p className="text-destructive">{error}</p> : null;
 }
 
-export function SettingsForm({ site, german }: { site: Site; german: SiteGerman | null }) {
+function ProfileRow({ number, label, url }: { number: number; label: string; url: string }) {
+  const [address, setAddress] = useState(url);
+  const brand = brandOf(address);
+  return (
+    <div className="grid grid-cols-[2.75rem_1fr] gap-3 sm:grid-cols-[2.75rem_10rem_1fr]">
+      <span aria-hidden="true" className="row-span-2 grid size-11 place-items-center rounded-md bg-muted sm:row-span-1">
+        {brand ? <BrandIcon brand={brand} className="size-5" /> : <LinkIcon className="size-5 text-muted-foreground" />}
+      </span>
+      <Input
+        name="socialLabel"
+        aria-label={`Profile ${number} name`}
+        defaultValue={label}
+        placeholder="GitHub"
+        className="h-11 text-base md:text-base"
+      />
+      <Input
+        name="socialUrl"
+        aria-label={`Profile ${number} address`}
+        type="url"
+        value={address}
+        onChange={(event) => setAddress(event.target.value)}
+        placeholder="https://"
+        className="h-11 text-base md:text-base"
+      />
+    </div>
+  );
+}
+
+/** What the home page says when it is shared. Only the job title comes from this form. */
+export type HomeCard = Record<Locale, { headline: string; title: string; text: string }>;
+
+export function SettingsForm({ site, german, home }: { site: Site; german: SiteGerman | null; home: HomeCard }) {
   const rows = [...site.socials, { label: "", url: "" }, { label: "", url: "" }].slice(0, 8);
   return (
     <AdminForm action={saveSettings} className="grid max-w-[42rem] gap-7">
@@ -38,23 +74,7 @@ export function SettingsForm({ site, german }: { site: Site; german: SiteGerman 
       <fieldset className="grid gap-3">
         <legend className="mb-2 font-medium">Profiles</legend>
         {rows.map((s, i) => (
-          <div key={i} className="grid gap-3 sm:grid-cols-[10rem_1fr]">
-            <Input
-              name="socialLabel"
-              aria-label={`Profile ${i + 1} name`}
-              defaultValue={s.label}
-              placeholder="GitHub"
-              className="h-11 text-base md:text-base"
-            />
-            <Input
-              name="socialUrl"
-              aria-label={`Profile ${i + 1} address`}
-              type="url"
-              defaultValue={s.url}
-              placeholder="https://"
-              className="h-11 text-base md:text-base"
-            />
-          </div>
+          <ProfileRow key={i} number={i + 1} label={s.label} url={s.url} />
         ))}
         <SocialsError />
       </fieldset>
@@ -64,6 +84,17 @@ export function SettingsForm({ site, german }: { site: Site; german: SiteGerman 
         <TextField name="german.availability" label="Open to, in German" lang="de" defaultValue={german?.availability} />
         <TextArea name="german.bio" label="Bio in German" lang="de" rows={6} defaultValue={german?.bio} />
       </GermanSection>
+      <SharePreview
+        german="german.role"
+        read={(field, locale) => ({
+          title: home[locale].title,
+          headline: home[locale].headline,
+          searchTitle: home[locale].title,
+          text: home[locale].text,
+          note: (locale === "de" && field("german.role")) || field("role"),
+          path: "/",
+        })}
+      />
       <div className="flex flex-wrap items-center gap-5">
         <SubmitButton data-save="">Save</SubmitButton>
         <FormStatus />

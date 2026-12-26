@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { GmailLogo } from "@/components/brand/brand-icon";
 import { Button } from "@/components/ui/button";
 import { connectGmail, disconnectGmail, testGmail } from "@/features/admin/actions";
 
@@ -18,7 +19,8 @@ export function MailPanel({ address, ready, result }: { address: string | null; 
   const button = "h-11 px-4 text-base";
   return (
     <section id="mail" aria-labelledby="mail-title" className="mt-14 grid max-w-[42rem] gap-5 border-t pt-8">
-      <h2 id="mail-title" className="text-xl">
+      <h2 id="mail-title" className="flex items-center gap-3 text-xl">
+        <GmailLogo className="h-6 w-8 shrink-0" />
         Email for the contact form
       </h2>
       <p className="text-muted-foreground">

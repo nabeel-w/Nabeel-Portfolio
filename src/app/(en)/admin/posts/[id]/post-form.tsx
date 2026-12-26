@@ -4,8 +4,11 @@ import { AdminForm, DateTimeField, FormStatus, SelectField, SubmitButton, TextAr
 import { GermanSection } from "@/components/admin/german-section";
 import { CoverField } from "@/components/admin/image-picker";
 import { RichText } from "@/components/admin/rich-text";
+import { SharePreview } from "@/components/admin/share-preview";
 import { type LibraryImage, savePost } from "@/features/admin/actions";
 import type { PostGerman } from "@/features/content/german";
+import { longDate } from "@/lib/dates";
+import { slugify } from "@/lib/slug";
 
 type Post = {
   id: string;
@@ -48,6 +51,15 @@ export function PostForm({ post, projects, library, allSeries, allTopics }: Prop
           <TextArea name="german.excerpt" label="Summary in German" lang="de" rows={2} defaultValue={post?.german?.excerpt} />
           <RichText name="german.body" label="Post in German" defaultValue={post?.german?.body ?? ""} library={library} />
         </GermanSection>
+        <SharePreview
+          german="german.title"
+          read={(field, locale) => ({
+            title: field(locale === "de" ? "german.title" : "title"),
+            text: field(locale === "de" ? "german.excerpt" : "excerpt"),
+            note: longDate(field("publishedAt") || new Date().toISOString(), locale),
+            path: `/blog/${slugify(field("slug") || field("title"))}`,
+          })}
+        />
       </div>
       <div className="grid content-start gap-7">
         <div className="sticky top-0 z-20 grid gap-3 border-b bg-background py-4 xl:static xl:pt-0">

@@ -4,8 +4,10 @@ import { AdminForm, FormStatus, SelectField, SubmitButton, TextArea, TextField }
 import { GermanSection } from "@/components/admin/german-section";
 import { CoverField } from "@/components/admin/image-picker";
 import { RichText } from "@/components/admin/rich-text";
+import { SharePreview } from "@/components/admin/share-preview";
 import { type LibraryImage, saveProject } from "@/features/admin/actions";
 import type { ProjectGerman } from "@/features/content/german";
+import { slugify } from "@/lib/slug";
 
 type Project = {
   id: string;
@@ -49,6 +51,15 @@ export function ProjectForm({ project, nextOrder, library }: { project: Project 
           <TextField name="german.role" label="Your part in German" lang="de" defaultValue={project?.german?.role} />
           <RichText name="german.body" label="Case study in German" defaultValue={project?.german?.body ?? ""} library={library} />
         </GermanSection>
+        <SharePreview
+          german="german.title"
+          read={(field, locale) => ({
+            title: field(locale === "de" ? "german.title" : "title"),
+            text: field(locale === "de" ? "german.summary" : "summary"),
+            note: field(locale === "de" ? "german.tagline" : "tagline"),
+            path: `/work/${slugify(field("slug") || field("title"))}`,
+          })}
+        />
       </div>
       <div className="grid content-start gap-7">
         <div className="sticky top-0 z-20 grid gap-3 border-b bg-background py-4 xl:static xl:pt-0">

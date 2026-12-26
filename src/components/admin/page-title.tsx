@@ -28,7 +28,13 @@ export function RowList({ rows, empty }: { rows: { href: string; title: string; 
           <Link href={row.href} className="grid gap-x-8 gap-y-1 px-2 py-4 hover:bg-accent sm:grid-cols-[1fr_auto_7rem]">
             <span className="font-bold">{row.title}</span>
             <span className="text-muted-foreground">{row.note}</span>
-            <span className={row.state === "Draft" ? "text-muted-foreground" : "text-accent-ink"}>{row.state}</span>
+            <span className={cn("flex items-center gap-2", row.state === "Draft" ? "text-muted-foreground" : "text-accent-ink")}>
+              <span
+                aria-hidden="true"
+                className={cn("size-2.5 rounded-full border border-current", row.state !== "Draft" && "bg-current")}
+              />
+              {row.state}
+            </span>
           </Link>
         </li>
       ))}
