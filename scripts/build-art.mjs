@@ -158,6 +158,7 @@ async function waveGif(width, height) {
   const file = await sharp(frames, { join: { animated: true } })
     .gif({ loop: 0, delay, colours: 48, effort: 10, dither: 0, interFrameMaxError: 6 })
     .toFile(`${OUT}/wave.gif`);
+  await sharp(frames[0]).webp({ quality: 85 }).toFile(`${OUT}/wave-still.webp`);
   console.log(`wave.gif ${width}x${height} ${Math.round(file.size / 1024)} KB`);
 }
 await waveGif(315, 420);

@@ -39,7 +39,9 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
 async function Unread() {
   const { db } = await requireAdmin();
   const count = await db.contactSubmission.count({ where: { read: false, OR: notSpam } });
-  return count > 0 && <span className="ml-2 font-bold text-accent-ink">{count} new</span>;
+  return (
+    count > 0 && <span className="ml-auto rounded-full bg-accent-ink px-2 text-sm leading-6 font-bold text-background">{count} new</span>
+  );
 }
 
 async function Guard({ children }: { children: React.ReactNode }) {
