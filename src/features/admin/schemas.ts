@@ -27,6 +27,20 @@ const position = z.coerce.number({ error: "Use a whole number" }).int("Use a who
 const endsAfterStart = (v: { startedAt: Date | null; endedAt: Date | null }) => !v.startedAt || !v.endedAt || v.endedAt >= v.startedAt;
 const endError = { path: ["endedAt"], message: "The end is before the start" };
 
+/** "One, two, three" */
+const names = z
+  .string()
+  .max(500)
+  .default("")
+  .transform((v) => [
+    ...new Set(
+      v
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean),
+    ),
+  ]);
+
 /** Which record is being edited, and the version the editor was looking at. */
 const record = { id: text(40), version: text(40), intent: z.enum(["save", "publish", "unpublish"]).default("save") };
 
@@ -43,6 +57,11 @@ export const postSchema = z.object({
     .union([z.literal(""), z.iso.datetime("Use a full date and time")])
     .default("")
     .transform((v) => (v ? new Date(v) : null)),
+  topics: names,
+  series: text(80),
+  seriesOrder: z
+    .union([z.literal("").transform(() => null), z.coerce.number().int().min(1).max(99)], "Use a whole number from 1 to 99")
+    .default(null),
 });
 
 export const projectSchema = z
@@ -62,18 +81,7 @@ export const projectSchema = z
     liveUrl: link,
     coverId: text(40),
     order: position,
-    technologies: z
-      .string()
-      .max(500)
-      .default("")
-      .transform((v) => [
-        ...new Set(
-          v
-            .split(",")
-            .map((t) => t.trim())
-            .filter(Boolean),
-        ),
-      ]),
+    technologies: names,
   })
   .refine(endsAfterStart, endError);
 

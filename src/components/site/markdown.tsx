@@ -7,6 +7,8 @@ import remarkGfm from "remark-gfm";
 import type { Locale } from "@/i18n/locale";
 import { ui } from "@/i18n/ui";
 import { parseImageTitle } from "@/lib/image-title";
+import { pages } from "@/i18n/pages";
+import { rehypeCallouts } from "@/lib/callouts";
 import { CodeBlock } from "./code-block";
 import { Diagram } from "./diagram";
 import { MovingPicture } from "./moving-picture";
@@ -51,10 +53,10 @@ function Picture({ src, alt, title, locale }: { src: string; alt: string; title?
 
 const componentsFor = (locale: Locale): Components => ({
   // Pictures become figures, which may not sit inside a paragraph
-  p({ node, children }) {
+  p({ node, className, children }) {
     const only = node?.children.length === 1 ? node.children[0] : undefined;
     if (only?.type === "element" && only.tagName === "img") return <>{children}</>;
-    return <p>{children}</p>;
+    return <p className={className}>{children}</p>;
   },
   img({ src, alt, title }) {
     return typeof src === "string" ? <Picture src={src} alt={alt ?? ""} title={title} locale={locale} /> : null;
@@ -83,7 +85,11 @@ export function Markdown({ children, locale = "en" }: { children: string; locale
     <div className="prose-room">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeSlug, [rehypeHighlight, { plainText: ["mermaid"] }]]}
+        rehypePlugins={[
+          rehypeSlug,
+          [rehypeCallouts, { titles: pages[locale].blog.callouts }],
+          [rehypeHighlight, { plainText: ["mermaid"] }],
+        ]}
         components={components[locale]}
       >
         {children}

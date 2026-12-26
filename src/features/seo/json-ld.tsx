@@ -134,6 +134,11 @@ export function postGraph(post: PostPage, locale: Locale) {
         inLanguage: locale,
         mainEntityOfPage: localUrl(locale, path),
         image: siteUrl(`/og${localPath(locale, path)}`),
+        ...(post.topics.length > 0 && { keywords: post.topics.map((t) => t.name).join(", ") }),
+        ...(post.series && {
+          isPartOf: { "@type": "CreativeWorkSeries", name: post.series.title },
+          position: post.series.order ?? undefined,
+        }),
         author: { "@type": "Person", "@id": personId, name: "Nabeel Wasif", url: siteUrl("/") },
       },
       crumbs(locale, ["Blog", "/blog"], [post.title, path]),

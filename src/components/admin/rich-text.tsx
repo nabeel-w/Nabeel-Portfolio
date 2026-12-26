@@ -84,6 +84,19 @@ function Toolbar({ editor, panel, setPanel }: { editor: Editor; panel: Panel; se
         <ToolButton label="Bullet list" icon={Icon.List} active={on.bullets} run={() => chain().toggleBulletList().run()} />
         <ToolButton label="Numbered list" icon={Icon.ListOrdered} active={on.numbers} run={() => chain().toggleOrderedList().run()} />
         <ToolButton label="Quote" icon={Icon.TextQuote} active={on.quote} run={() => chain().toggleBlockquote().run()} />
+        <ToolButton
+          label="Note box"
+          icon={Icon.MessageSquareWarning}
+          disabled={on.quote}
+          run={() =>
+            chain()
+              .insertContent({
+                type: "blockquote",
+                content: [{ type: "paragraph", content: [{ type: "text", text: "[!NOTE] Write here. TIP and WARNING work too." }] }],
+              })
+              .run()
+          }
+        />
         <ToolButton label="Code block" icon={Icon.SquareCode} active={on.block} run={() => chain().toggleCodeBlock().run()} />
       </Group>
       <Group>

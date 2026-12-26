@@ -20,6 +20,7 @@ export const posts = [
     excerpt: "Bring your own AI and streaming both shipped, 14 releases later. Here is the whole machine on one page.",
     publishedAt: "2026-09-29T02:05:38Z",
     seriesOrder: 3,
+    topics: ["AI agents", "Privacy"],
     project: "anonify",
     body: `Two weeks ago I said the next things for Anonify were "bring your own AI" and "streaming". Both shipped, along with a lot more: v1.2 to v1.10 in 14 releases.
 
@@ -61,6 +62,7 @@ Anonify is open source under Apache-2.0. [Try it, break it, star it](https://git
     excerpt: "Four releases, six new formats and whole mailboxes. What shipped in the first week after the relaunch.",
     publishedAt: "2026-09-10T08:51:51Z",
     seriesOrder: 2,
+    topics: ["Privacy", "Open source"],
     project: "anonify",
     body: `It has been almost a week since I revived Anonify, and it has been one of the most fun weeks of building I've had in a long time.
 
@@ -97,6 +99,7 @@ Every export is still reopened and read the way an attacker would. If a redacted
     excerpt: "An email about a deprecated Node.js version, and the perfect excuse to resurrect an old project.",
     publishedAt: "2026-09-05T02:08:40Z",
     seriesOrder: 1,
+    topics: ["Open source", "AI agents"],
     project: "anonify",
     body: `A Sunday morning. A deployment warning. And apparently, the perfect excuse to resurrect an old project.
 

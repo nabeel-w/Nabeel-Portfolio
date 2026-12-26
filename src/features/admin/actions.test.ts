@@ -45,11 +45,18 @@ describe("savePost", () => {
     status: "PUBLISHED",
   };
   const post = { findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn(), create: vi.fn() };
+  const tag = { upsert: vi.fn(({ create }) => ({ id: `tag-${create.slug}` })), deleteMany: vi.fn() };
+  const postTag = { deleteMany: vi.fn(), create: vi.fn() };
+  const series = { upsert: vi.fn(() => ({ id: "s1" })), deleteMany: vi.fn() };
+  const withTables = (tables: object) => {
+    const all = { ...tables, tag, postTag, series };
+    return { ...all, $transaction: (run: (tx: unknown) => unknown) => run(all) };
+  };
   const edit = { id: "p1", version: updatedAt.toISOString(), title: "Hello", slug: "old", body: "New text" };
 
   beforeEach(() => {
     vi.mocked(updateTag).mockClear();
-    requireAdmin.mockResolvedValue({ db: { post }, user: { id: "u1" } });
+    requireAdmin.mockResolvedValue({ db: withTables({ post }), user: { id: "u1" } });
     post.findUnique.mockReset().mockResolvedValue(current);
     post.findFirst.mockReset().mockResolvedValue(null);
     post.update.mockReset().mockImplementation(async ({ data }) => ({ ...current, ...data }));
@@ -74,6 +81,24 @@ describe("savePost", () => {
     expect(updateTag).toHaveBeenCalledWith("post:old");
   });
 
+  it("files a post under topics and a series, each only once", async () => {
+    await actions.savePost(
+      null,
+      form({ ...edit, topics: "AI agents, ai  agents, Next.js, !!", series: "Rebuilding Anonify", seriesOrder: "2" }),
+    );
+    expect(postTag.create.mock.calls.map(([{ data }]) => data)).toEqual([
+      { postId: "p1", tagId: "tag-ai-agents", order: 0 },
+      { postId: "p1", tagId: expect.stringMatching(/^tag-next/), order: 1 },
+    ]);
+    expect(series.upsert.mock.calls[0]).toMatchObject([{ where: { slug: "rebuilding-anonify" }, create: { title: "Rebuilding Anonify" } }]);
+    expect(post.update.mock.calls[0][0].data).toMatchObject({ seriesId: "s1", seriesOrder: 2 });
+    await actions.savePost(null, form({ ...edit, series: "", seriesOrder: "2" }));
+    expect(post.update.mock.calls[1][0].data).toMatchObject({ seriesId: null, seriesOrder: null });
+    expect((await actions.savePost(null, form({ ...edit, seriesOrder: "two" })))?.errors).toHaveProperty("seriesOrder");
+    expect((await actions.savePost(null, form({ ...edit, series: "!!" })))?.errors).toHaveProperty("series");
+    expect(post.update).toHaveBeenCalledTimes(2);
+  });
+
   it("remembers old addresses", async () => {
     await actions.savePost(null, form({ ...edit, slug: "new" }));
     expect(post.update.mock.calls[0][0].data).toMatchObject({ slug: "new", previousSlugs: ["older", "old"] });
@@ -92,7 +117,7 @@ describe("savePost", () => {
 
   it("publishes only when every picture and the cover are described, but saves drafts either way", async () => {
     const asset = { findUnique: vi.fn().mockResolvedValue({ alt: " " }) };
-    requireAdmin.mockResolvedValue({ db: { post, asset }, user: { id: "u1" } });
+    requireAdmin.mockResolvedValue({ db: withTables({ post, asset }), user: { id: "u1" } });
     const body = '![](/media/a.webp "10x10")\n\n`![](code)`';
     expect((await actions.savePost(null, form({ ...edit, body, intent: "publish" })))?.errors?.body).toContain("A picture");
     const covered = { ...edit, body: "![A cat](/media/a.webp)", coverId: "c1", intent: "publish" };

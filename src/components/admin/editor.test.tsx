@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { Editor } from "@tiptap/react";
 import { describe, expect, it, vi } from "vitest";
 import { projects } from "@/content/fallback";
+import { Markdown } from "@/components/site/markdown";
 import { posts } from "@/content/posts";
 import { formatImageTitle, parseImageTitle } from "@/lib/image-title";
 import { safeNext } from "@/lib/safe-next";
@@ -29,6 +30,14 @@ describe("rich text editor", () => {
     rerender(<DiagramPreview code="flowchart TD\n  A--" />);
     expect(await screen.findByText(/^Line \d: /)).toHaveClass("text-destructive");
     expect(container.querySelector(".diagram svg")).toHaveTextContent("Ship it");
+  });
+
+  it("keeps note boxes", () => {
+    const text = "> [!WARNING] Back up first.\n>\n> Then go on.";
+    const saved = open(text).getMarkdown().trim();
+    const { container } = render(<Markdown>{saved}</Markdown>);
+    expect(container.querySelector('.callout[data-kind="warning"]')).toHaveTextContent("Careful Back up first. Then go on.");
+    expect(open(saved).getMarkdown().trim()).toBe(saved);
   });
 
   it("keeps tables, code and quotes", () => {

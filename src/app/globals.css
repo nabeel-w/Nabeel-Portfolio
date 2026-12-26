@@ -179,6 +179,24 @@
   figure {
     margin-block: 2.5em;
   }
+  .callout {
+    margin-block: 2em;
+    border-left: 3px solid var(--accent-ink);
+    padding-left: 1.25em;
+    > * + * {
+      margin-top: 0.8em;
+    }
+  }
+  .callout[data-kind="warning"] {
+    border-color: var(--sunburst);
+  }
+  .callout-title {
+    font-family: var(--font-elite);
+    font-size: 1.25rem;
+    + * {
+      margin-top: 0.25em;
+    }
+  }
 }
 
 /* The block cursor from the typewriter */

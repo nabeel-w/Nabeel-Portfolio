@@ -3,7 +3,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { z } from "zod";
 import * as fallback from "@/content/fallback";
 import * as germanContent from "@/content/german";
-import { posts as fallbackPosts } from "@/content/posts";
+import { posts as fallbackPosts, series as fallbackSeries } from "@/content/posts";
+import { slugify } from "@/lib/slug";
 import { mediaUrl } from "@/features/media/storage";
 import type { Locale } from "@/i18n/locale";
 import { period } from "@/lib/dates";
@@ -46,6 +47,8 @@ export type PostPage = Translated & {
   minutes: number;
   cover: Cover | null;
   project: { slug: string; title: string; lang: Locale } | null;
+  topics: { slug: string; name: string }[];
+  series: { slug: string; title: string; order: number | null } | null;
 };
 export type Stage = {
   id: string;
@@ -232,12 +235,19 @@ export async function getPosts(locale: Locale = "en"): Promise<PostPage[]> {
         minutes: readingMinutes(text.body),
         cover: seedCover(p.cover, locale),
         project: project ? projectLink(project, locale, germanContent.projects[project.slug] ?? null) : null,
+        topics: p.topics.map((name) => ({ slug: slugify(name), name })),
+        series: { slug: fallbackSeries.slug, title: fallbackSeries.title, order: p.seriesOrder },
       };
     });
   const rows = await db.post.findMany({
     where: { status: "PUBLISHED", publishedBody: { not: null }, publishedAt: { lte: new Date() } },
     orderBy: { publishedAt: "desc" },
-    include: { cover: coverSelect, project: { select: { slug: true, title: true, status: true, german: true } } },
+    include: {
+      cover: coverSelect,
+      project: { select: { slug: true, title: true, status: true, german: true } },
+      series: { select: { slug: true, title: true } },
+      tags: { orderBy: { order: "asc" }, select: { tag: { select: { slug: true, name: true } } } },
+    },
   });
   return rows.map((p) => {
     const text = inLocale(locale, { title: p.title, excerpt: p.excerpt ?? "", body: p.publishedBody ?? "" }, germanPost(p.publishedGerman));
@@ -249,6 +259,8 @@ export async function getPosts(locale: Locale = "en"): Promise<PostPage[]> {
       cover: toCover(p.cover, locale),
       minutes: readingMinutes(text.body),
       project: p.project?.status === "PUBLISHED" ? projectLink(p.project, locale, germanProject(p.project.german)) : null,
+      topics: p.tags.map(({ tag }) => tag),
+      series: p.series && { ...p.series, order: p.seriesOrder },
     };
   });
 }

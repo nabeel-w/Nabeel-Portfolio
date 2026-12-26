@@ -2,6 +2,7 @@ import { PrismaNeon } from "@prisma/adapter-neon";
 import { config } from "dotenv";
 import * as content from "../src/content/fallback";
 import { posts, series } from "../src/content/posts";
+import { slugify } from "../src/lib/slug";
 import { readingMinutes } from "../src/lib/reading";
 import { PrismaClient } from "../src/generated/prisma/client";
 
@@ -59,7 +60,7 @@ async function main() {
     });
 
   await db.series.upsert({ where: { slug: series.slug }, update: {}, create: series });
-  for (const { project, publishedAt, body, cover: image, ...post } of posts)
+  for (const { project, publishedAt, body, topics, cover: image, ...post } of posts)
     await db.post.upsert({
       where: { slug: post.slug },
       update: {},
@@ -73,6 +74,12 @@ async function main() {
         publishedAt: new Date(publishedAt),
         project: { connect: { slug: project } },
         series: { connect: { slug: series.slug } },
+        tags: {
+          create: topics.map((name, order) => ({
+            order,
+            tag: { connectOrCreate: { where: { slug: slugify(name) }, create: { name, slug: slugify(name) } } },
+          })),
+        },
       },
     });
 
