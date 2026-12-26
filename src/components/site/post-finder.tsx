@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { type ReactNode, Suspense, useState } from "react";
 import { useUi } from "@/i18n/provider";
 import { cn } from "@/lib/utils";
+import { pill } from "./pill";
 
 export type Findable = { slug: string; topics: { slug: string; name: string }[]; words: string; item: ReactNode };
 
@@ -36,8 +37,6 @@ function Finder({ posts }: { posts: Findable[] }) {
   );
   // In the address, so a topic can be linked to and the back button works
   const choose = (slug?: string) => history.pushState(null, "", slug ? `?topic=${slug}` : location.pathname);
-  const pill =
-    "min-h-11 cursor-pointer rounded-md border px-4 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground";
   return (
     <>
       <search className="mb-10 flex flex-wrap items-center gap-x-8 gap-y-5">

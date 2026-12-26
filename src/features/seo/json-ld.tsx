@@ -24,7 +24,7 @@ export function siteGraph(site: Site, stages: Stage[]) {
         "@id": personId,
         name: site.name,
         jobTitle: site.role,
-        description: site.bio,
+        description: pages.en.siteDescription,
         url: siteUrl("/"),
         image: siteUrl("/art/hero.webp"),
         homeLocation: { "@type": "Place", name: site.location },

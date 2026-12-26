@@ -28,21 +28,17 @@ for (const path of [...pages, ...german]) {
   });
 }
 
-test("the splash plays once, then the page is usable", async ({ page }) => {
-  await page.goto("/");
+test("the intro plays once, over a page that already works", async ({ page }) => {
+  await page.goto("/", { waitUntil: "commit" });
   await expect(page.locator("#splash")).toBeVisible();
-  await expect(page.locator("#splash")).toBeHidden({ timeout: 6000 });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // Clicks go straight through it
+  expect(await page.locator("#splash").evaluate((strip) => getComputedStyle(strip).pointerEvents)).toBe("none");
+  await expect(page.locator("#splash")).toBeHidden({ timeout: 2500 });
   await page.reload();
   await expect(page.locator("#splash")).toBeHidden();
   await page.getByRole("link", { name: "See the work" }).click();
   await expect(page).toHaveURL(/#work$/);
-});
-
-test("any key skips the splash", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("#splash")).toBeVisible();
-  await page.keyboard.press("Space");
-  await expect(page.locator("#splash")).toHaveAttribute("data-leaving", "");
 });
 
 test("no splash for reduced motion or a link to a section", async ({ page, context }) => {
@@ -175,14 +171,89 @@ test("unknown addresses get a page in the right language that search engines ski
   for (const strip of ["lost", "knockout"]) expect((await page.request.get(`/art/${strip}.webp`)).status()).toBe(200);
 });
 
-test("the menu fits on one line, even on the narrowest phones", async ({ page }) => {
+test("the menu fits beside the logo, even on the narrowest phones", async ({ page }) => {
   await skipSplash(page);
-  for (const width of [320, 360, 412])
+  for (const width of [320, 360, 375, 412])
     for (const path of ["/", "/de"]) {
       await page.setViewportSize({ width, height: 700 });
       await page.goto(path);
-      expect((await page.locator("header").first().boundingBox())!.height, `${path} at ${width}`).toBeLessThan(85);
+      const logo = (await page.locator("header a").first().boundingBox())!;
+      const menu = (await page.locator("header nav ul").boundingBox())!;
+      expect(menu.height, `${path} at ${width}`).toBeLessThan(50);
+      expect(menu.x, `${path} at ${width}`).toBeGreaterThanOrEqual(logo.x + logo.width);
+      expect(menu.x + menu.width, `${path} at ${width}`).toBeLessThanOrEqual(width - 19);
     }
+});
+
+test("nothing is cut off or scrolls sideways on small phones and tablets", async ({ page }) => {
+  await skipSplash(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [320, 360, 375, 800])
+    for (const path of ["/", "/de", "/about", "/de/about", "/blog", "/work/anonify", "/de/work/anonify", "/de/privacy"]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto(path);
+      const cut = await page.evaluate(() =>
+        [...document.querySelectorAll("h1, h2, h3, p, li, dd, a, button, input, textarea, img")]
+          // Code, tables and diagrams scroll inside their own box
+          .filter((element) => !element.closest("pre, table, [data-sheet], .sr-only, [aria-hidden=true], dialog"))
+          .filter((element) => element.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
+          .map((element) => `${element.tagName} ${element.textContent?.slice(0, 40)}`),
+      );
+      expect(cut, `${path} at ${width}`).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path} at ${width}`).toBeLessThanOrEqual(width);
+    }
+});
+
+test("tablets get the form and the two stages at full width", async ({ page }) => {
+  await skipSplash(page);
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.goto("/");
+  const [form, guitar] = [page.locator("#contact form"), page.locator("#contact img")];
+  expect((await guitar.boundingBox())!.y).toBeGreaterThan((await form.boundingBox())!.y + (await form.boundingBox())!.height);
+  const starts = await page
+    .locator("#journey ol > li > span:nth-child(2)")
+    .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().x));
+  expect(new Set(starts).size, "the companies start at different places").toBe(1);
+});
+
+test("a click anywhere on a project card opens it, except on the link to the code", async ({ page }) => {
+  await skipSplash(page);
+  await page.goto("/");
+  const card = page.locator("#work li").filter({ hasText: "CodeSpace" });
+  await expect(card.getByRole("link", { name: /^GitHub ?: CodeSpace$/ })).toHaveAttribute("href", /github\.com/);
+  const code = card.getByRole("link", { name: /^GitHub ?: CodeSpace$/ });
+  await code.scrollIntoViewIfNeeded();
+  expect(
+    await code.evaluate((link) => {
+      const { x, y, width, height } = link.getBoundingClientRect();
+      return document.elementFromPoint(x + width / 2, y + height / 2) === link;
+    }),
+  ).toBe(true);
+  const picture = card.locator("img");
+  await picture.scrollIntoViewIfNeeded();
+  const box = (await picture.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page).toHaveURL(/\/work\/code-space$/);
+  await expect(page.getByRole("navigation", { name: "All work" }).getByRole("link")).toHaveCount(2);
+});
+
+test("the header comes back when scrolling up, and marks the page", async ({ page }) => {
+  await skipSplash(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/work/anonify");
+  const menu = page.getByRole("navigation", { name: "Main" });
+  await expect(menu.locator("[aria-current]")).toHaveText("Work");
+  await expect(menu).toBeInViewport();
+  const scrollTo = (top: number) => page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
+  await scrollTo(1500);
+  await expect(menu).not.toBeInViewport();
+  await scrollTo(1300);
+  await expect(menu).toBeInViewport();
+  await scrollTo(1400);
+  await expect(menu).not.toBeInViewport();
+  await scrollTo(0);
+  await expect(page.locator(".header-bar")).not.toHaveAttribute("data-bar");
+  await expect(menu).toBeInViewport();
 });
 
 test("diagrams are drawn on the server, fit the screen and can be read as text", async ({ browser, page }) => {

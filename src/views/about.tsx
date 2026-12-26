@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { ReadingPage } from "@/components/site/reading-page";
 import { getProjects, getSite, getStages } from "@/features/content/queries";
@@ -7,6 +8,7 @@ import { shareMetadata } from "@/features/seo/share";
 import { type Locale, localPath } from "@/i18n/locale";
 import { pages } from "@/i18n/pages";
 import { cvFormat } from "@/lib/cv";
+import { cn } from "@/lib/utils";
 import { ItemLink } from "./item-link";
 
 export function aboutMetadata(locale: Locale): Metadata {
@@ -24,9 +26,17 @@ export async function AboutView({ locale }: { locale: Locale }) {
   const tools = [...new Set(projects.flatMap((p) => p.technologies))];
 
   return (
-    <ReadingPage title={text.title} lead={[site.role, site.location].filter(Boolean).join(", ")} locale={locale} path="/about">
+    <ReadingPage
+      title={text.title}
+      lead={[site.role, site.location].filter(Boolean).join(", ")}
+      locale={locale}
+      here="/about"
+      // Beside the text on wide screens, above it on the others. The browser only loads the one it shows
+      meta={<Portrait alt={text.portraitAlt} className="mt-8 h-64 xl:hidden" />}
+      side={<Portrait alt={text.portraitAlt} className="mx-auto h-auto w-full max-xl:hidden" />}
+    >
       <div className="prose-room">
-        <h2>{text.who(site.name)}</h2>
+        <h2>{text.who}</h2>
         <p>{site.bio}</p>
 
         {now.length > 0 && (
@@ -108,3 +118,7 @@ export async function AboutView({ locale }: { locale: Locale }) {
     </ReadingPage>
   );
 }
+
+const Portrait = ({ alt, className }: { alt: string; className: string }) => (
+  <Image src="/art/wave.webp" alt={alt} width={221} height={474} quality={85} sizes="15rem" className={cn("w-auto", className)} />
+);

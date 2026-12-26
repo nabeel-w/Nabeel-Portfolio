@@ -33,7 +33,7 @@ async function cardFor([section, slug, ...rest]: string[], locale: Locale) {
         return { title: text.cards.privacy, note: text.privacy };
       case "about": {
         const site = await getSite(locale);
-        return { title: text.about.who(site.name), note: site.role };
+        return { title: text.about.shareTitle, note: site.role };
       }
       default:
         return null;

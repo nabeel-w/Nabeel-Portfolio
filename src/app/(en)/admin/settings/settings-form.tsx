@@ -61,7 +61,7 @@ export function SettingsForm({ site, german, home }: { site: Site; german: SiteG
         label="Bio"
         rows={6}
         defaultValue={site.bio}
-        hint="Plain facts, written about you by name. Shown on the About page, and used by search and AI assistants."
+        hint="Plain facts in your own voice (I, not he or she). Shown on the About page."
       />
       <TextField
         name="availability"

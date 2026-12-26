@@ -18,7 +18,7 @@ export function privacyMetadata(locale: Locale): Metadata {
 /** Both languages must say the same. Change them together. */
 export function PrivacyView({ locale }: { locale: Locale }) {
   return (
-    <ReadingPage title={pages[locale].privacy} lead={leads[locale]} locale={locale} path="/privacy">
+    <ReadingPage title={pages[locale].privacy} lead={leads[locale]} locale={locale} here="/privacy">
       {locale === "de" ? <German /> : <English />}
     </ReadingPage>
   );
@@ -47,8 +47,8 @@ function English() {
         or Global Privacy Control signal, nothing is counted.
       </p>
       <p>
-        Your browser remembers that the loading screen has played until you close the tab, and that you turned the sound on until you turn
-        it off. Those notes never leave your device.
+        Your browser remembers that the opening animation has played until you close the tab, and that you turned the sound on until you
+        turn it off. Those notes never leave your device.
       </p>
       <h2>When you write to me</h2>
       <p>
@@ -96,8 +96,8 @@ function German() {
         Track“ oder Global Privacy Control, wird nichts gezählt.
       </p>
       <p>
-        Dein Browser merkt sich, dass der Ladebildschirm schon lief, bis du den Tab schließt, und dass du den Ton eingeschaltet hast, bis du
-        ihn wieder ausschaltest. Diese Notizen verlassen dein Gerät nie.
+        Dein Browser merkt sich, dass die Animation am Anfang schon lief, bis du den Tab schließt, und dass du den Ton eingeschaltet hast,
+        bis du ihn wieder ausschaltest. Diese Notizen verlassen dein Gerät nie.
       </p>
       <h2>Wenn du mir schreibst</h2>
       <p>

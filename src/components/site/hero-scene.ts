@@ -243,13 +243,8 @@ export async function startHeroScene({ hero, image, depthUrl, fontFamily, signal
   let visible = true;
   let frame = 0;
   // One sweep of code over the whole figure when it first appears
-  const sweep = () => {
-    u.lens.value.set(image.clientWidth / 2, image.clientHeight);
-    u.radius.value = image.clientHeight * 1.1;
-  };
-  sweep();
-  // Behind the splash screen nobody saw it, so play it again
-  document.addEventListener("splash-done", sweep, { signal });
+  u.lens.value.set(image.clientWidth / 2, image.clientHeight);
+  u.radius.value = image.clientHeight * 1.1;
 
   const pace = watchPace((step) => {
     quality = step;

@@ -37,6 +37,9 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Visits are saved only through `recordEvent`, which skips opt-outs, bots and anything but the live site. If it stores something new, update `/privacy` in the same change.
 - Server errors are counted by `src/instrumentation.ts` in `AnalyticsDailyDim` (`dim: "error"`), never with anything a visitor typed. The nightly job also saves a content backup (`features/health/backup.ts`). A new table must go on its `SAVED` or `LEFT_OUT` list, which a test checks. `watch.yml` asks `/api/health` every hour.
 - Browser tests live in `e2e/` and run on the production build (`pnpm build`, then `pnpm test:e2e`). They must never write, because local runs share the live database.
-- The splash (`components/site/splash.tsx`) starts hidden in the HTML and an inline script reveals it, so the page never depends on it.
+- The splash (`components/site/splash.tsx`) is a strip that runs over the hero for about a second. It starts hidden in the HTML, an inline script reveals it and CSS takes it away. Nothing may wait for it.
+- Whole cards are links: the title's link is stretched over the nearest `relative` box (`wholeCard` in `views/home.tsx`). Other links and buttons inside need `z-10`.
+- Side-by-side layouts start at `lg`. Below that they stack. Browser tests check 320 to 800px for anything cut off.
+- `site.bio` is in the first person. Search engines and AI assistants get `siteDescription` from `i18n/pages.ts` instead.
 - Accounts are made by `pnpm admin:create` only. Never enable sign-up.
 - The site must build with no environment variables at all. CI checks this.

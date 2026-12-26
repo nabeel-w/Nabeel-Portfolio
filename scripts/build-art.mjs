@@ -163,6 +163,10 @@ async function waveGif(width, height) {
 }
 await waveGif(315, 420);
 
+// The same wave without a background, for the About page
+const waving = await sharp("assets/character/wave.png").extract({ left: 0, top: 512, width: 384, height: 512 }).png().toBuffer();
+await sharp(waving).trim({ threshold: 4 }).webp({ quality: 86, alphaQuality: 90 }).toFile(`${OUT}/wave.webp`);
+
 await mkdir("assets/media/blog", { recursive: true });
 await sharp("assets/blog/anonify-journey.jpg").webp({ quality: 88 }).toFile("assets/media/blog/anonify-journey.webp");
 await sharp("assets/blog/anonify-workflow.gif", { animated: true })
