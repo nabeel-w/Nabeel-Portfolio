@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getDb, allow, recordEvent } = vi.hoisted(() => ({ getDb: vi.fn(), allow: vi.fn(), recordEvent: vi.fn() }));
+const { getDb, allow, recordEvent, mailEnquiry } = vi.hoisted(() => ({
+  ...{ getDb: vi.fn(), allow: vi.fn() },
+  ...{ recordEvent: vi.fn(), mailEnquiry: vi.fn() },
+}));
+vi.mock("next/server", () => ({ after: (work: () => void) => work() }));
+vi.mock("@/features/mail/enquiry", () => ({ mailEnquiry }));
 vi.mock("@/lib/db", () => ({ getDb }));
 vi.mock("@/lib/rate-limit", () => ({ allow }));
 vi.mock("@/features/analytics/record", () => ({ recordEvent }));
@@ -19,6 +24,7 @@ describe("sendMessage", () => {
   const create = vi.fn();
   beforeEach(() => {
     create.mockReset();
+    mailEnquiry.mockReset();
     allow.mockReset().mockResolvedValue(true);
     getDb.mockReturnValue({ contactSubmission: { create } });
   });
@@ -26,6 +32,7 @@ describe("sendMessage", () => {
   it("saves only the three fields people can see", async () => {
     expect((await send({ ...good, read: "true", id: "x" }))?.ok).toBe(true);
     expect(create).toHaveBeenCalledWith({ data: good });
+    expect(mailEnquiry).toHaveBeenCalledWith(expect.anything(), good, "en");
   });
 
   it("marks what is missing and keeps what was typed", async () => {
@@ -40,6 +47,7 @@ describe("sendMessage", () => {
     allow.mockResolvedValue(false);
     expect((await send(good))?.ok).toBe(false);
     expect(create).not.toHaveBeenCalled();
+    expect(mailEnquiry).not.toHaveBeenCalled();
   });
 
   it("never claims success when saving failed", async () => {

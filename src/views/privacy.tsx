@@ -52,9 +52,10 @@ function English() {
       </p>
       <h2>When you write to me</h2>
       <p>
-        The contact form saves your name, email address and message so I can answer you. Nobody else gets them. I keep a message until I
-        delete it, and I will delete yours sooner if you ask. To hold back spam, a scrambled form of your internet address is also kept for
-        up to two days.
+        The contact form saves your name, email address and message so I can answer you. The message is also sent to my own Gmail inbox, and
+        you may get a short automatic thank-you from there. So Google handles both emails. Nobody else gets them. I keep a message until I
+        delete it, and I will delete yours sooner if you ask. To hold back spam, scrambled forms of your internet and email address are also
+        kept for up to two days.
       </p>
       <h2>When something breaks</h2>
       <p>If a page fails, I count which page it was and what went wrong for 90 days. Nothing about you is part of that.</p>
@@ -100,9 +101,11 @@ function German() {
       </p>
       <h2>Wenn du mir schreibst</h2>
       <p>
-        Das Kontaktformular speichert deinen Namen, deine E-Mail-Adresse und deine Nachricht, damit ich dir antworten kann. Sonst bekommt
-        sie niemand. Ich behalte eine Nachricht, bis ich sie lösche, und auf deinen Wunsch lösche ich sie früher. Zum Schutz vor Spam wird
-        außerdem bis zu zwei Tage lang eine unkenntlich gemachte Form deiner Internetadresse aufbewahrt.
+        Das Kontaktformular speichert deinen Namen, deine E-Mail-Adresse und deine Nachricht, damit ich dir antworten kann. Die Nachricht
+        geht außerdem an mein eigenes Gmail-Postfach, und von dort bekommst du eventuell ein kurzes automatisches Dankeschön. Beide E-Mails
+        laufen also über Google. Sonst bekommt sie niemand. Ich behalte eine Nachricht, bis ich sie lösche, und auf deinen Wunsch lösche ich
+        sie früher. Zum Schutz vor Spam werden außerdem bis zu zwei Tage lang unkenntlich gemachte Formen deiner Internet- und
+        E-Mail-Adresse aufbewahrt.
       </p>
       <h2>Wenn etwas kaputtgeht</h2>
       <p>Wenn eine Seite nicht funktioniert, zähle ich 90 Tage lang, welche es war und was schiefging. Über dich steht dort nichts.</p>
