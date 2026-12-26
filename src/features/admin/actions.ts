@@ -2,11 +2,15 @@
 
 import { randomBytes } from "node:crypto";
 import { refresh } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { z } from "zod";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { germanFields, isBlank, isComplete, needed } from "@/features/content/german";
 import { invalidate } from "@/features/content/invalidate";
+import { getSite } from "@/features/content/queries";
+import { connectedAddress, consentUrl, disconnect, gmailReady, openMailbox } from "@/features/mail/gmail";
+import { thanksLetter } from "@/features/mail/letters";
 import { documentType } from "@/features/media/document";
 import { processImage, UploadError } from "@/features/media/process";
 import { deleteMedia, mediaUrl, writeMedia } from "@/features/media/storage";
@@ -435,4 +439,34 @@ export async function deleteMessage(form: FormData): Promise<void> {
   const { db } = await requireAdmin();
   await db.contactSubmission.deleteMany({ where: { id: String(form.get("id")) } });
   refresh();
+}
+
+export async function connectGmail(): Promise<void> {
+  await requireAdmin();
+  if (!gmailReady()) return;
+  const state = randomBytes(24).toString("base64url");
+  const secure = process.env.NODE_ENV === "production";
+  (await cookies()).set("gmail_state", state, { httpOnly: true, secure, sameSite: "lax", maxAge: 600, path: "/api/gmail" });
+  redirect(consentUrl(state));
+}
+
+export async function disconnectGmail(): Promise<string> {
+  const { db } = await requireAdmin();
+  await disconnect(db);
+  refresh();
+  return "Disconnected. No more emails are sent.";
+}
+
+/** Sends the owner the same letter a visitor gets. */
+export async function testGmail(): Promise<string> {
+  const { db } = await requireAdmin();
+  const [{ name }, address] = await Promise.all([getSite(), connectedAddress(db)]);
+  try {
+    const mailbox = address && (await openMailbox(db, name));
+    if (!mailbox) return "Connect your Gmail first.";
+    await mailbox.send(thanksLetter({ name, email: mailbox.email }, "en", name));
+    return `Sent to ${mailbox.email}. Have a look.`;
+  } catch (error) {
+    return `Not sent. ${error instanceof Error ? error.message : "Try again in a moment."}`;
+  }
 }

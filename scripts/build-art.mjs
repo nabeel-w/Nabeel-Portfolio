@@ -140,6 +140,28 @@ async function sprite(name, { columns, rows, width, height, mirror = [], floatin
 await sprite("lost", { columns: 4, rows: 2, width: 330, height: 440, mirror: [4, 5], centre: true });
 await sprite("knockout", { columns: 2, rows: 3, width: 440, height: 440, floating: [2] });
 
+/** For emails: they can't use WebP or sprite strips, and some only show the first frame, so that one already waves. */
+async function waveGif(width, height) {
+  const cell = { width: 384, height: 512 };
+  const order = [4, 2, 4, 2, 4, 6, 1, 0, 1, 2];
+  const frames = await Promise.all(
+    order.map((i) =>
+      sharp("assets/character/wave.png")
+        .extract({ left: (i % 4) * cell.width, top: Math.floor(i / 4) * cell.height, ...cell })
+        .flatten({ background: "#050a07" })
+        .resize(width, height)
+        .png()
+        .toBuffer(),
+    ),
+  );
+  const delay = order.map((i) => (i === 0 ? 1600 : i === 1 ? 90 : 190));
+  const file = await sharp(frames, { join: { animated: true } })
+    .gif({ loop: 0, delay, colours: 48, effort: 10, dither: 0, interFrameMaxError: 6 })
+    .toFile(`${OUT}/wave.gif`);
+  console.log(`wave.gif ${width}x${height} ${Math.round(file.size / 1024)} KB`);
+}
+await waveGif(315, 420);
+
 await mkdir("assets/media/blog", { recursive: true });
 await sharp("assets/blog/anonify-journey.jpg").webp({ quality: 88 }).toFile("assets/media/blog/anonify-journey.webp");
 await sharp("assets/blog/anonify-workflow.gif", { animated: true })
@@ -156,6 +178,9 @@ const mark = (size, pad) => {
 const MARK = `<g fill="#4dff88"><circle cx="32" cy="25" r="19"/><circle cx="13" cy="42" r="7"/><circle cx="9" cy="31" r="8"/><circle cx="13" cy="19" r="9"/><circle cx="24" cy="11" r="9"/><circle cx="38" cy="10" r="9.5"/><circle cx="50" cy="18" r="9"/><circle cx="55" cy="31" r="8"/><circle cx="51" cy="42" r="7"/></g><path d="M18 34h28v10c0 9-6 15-14 15s-14-6-14-15z" fill="#050a07"/><path d="M20.500 46c1 16 22 16 23 0" fill="none" stroke="#4dff88" stroke-width="5" stroke-linecap="round"/><rect x="11" y="30" width="42" height="11" rx="1.5" fill="#eef2ea" stroke="#050a07" stroke-width="2.5"/>`;
 await sharp(mark(512, 64)).png().toFile("src/app/icon.png");
 await sharp(mark(180, 22)).flatten({ background: "#050a07" }).png().toFile("src/app/apple-icon.png");
+
+// The logo as a picture, for emails and the Google sign-in page
+await sharp(mark(240, 30)).png({ palette: true }).toFile(`${OUT}/logo.png`);
 
 // favicon.ico holding 16, 32 and 48 px PNGs
 const pngs = await Promise.all(

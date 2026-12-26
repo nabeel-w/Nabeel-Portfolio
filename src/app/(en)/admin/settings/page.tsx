@@ -2,18 +2,25 @@ import type { Metadata } from "next";
 import { PageTitle } from "@/components/admin/page-title";
 import { siteGerman } from "@/features/content/german";
 import { getSite } from "@/features/content/queries";
+import { connectedAddress, gmailReady } from "@/features/mail/gmail";
 import { requireAdmin } from "@/lib/session";
+import { MailPanel } from "./mail-panel";
 import { SettingsForm } from "./settings-form";
 
 export const metadata: Metadata = { title: "Settings" };
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: PageProps<"/admin/settings">) {
   const { db } = await requireAdmin();
-  const row = await db.siteSettings.findUnique({ where: { id: "site" }, select: { german: true } });
+  const [row, address, { mail }] = await Promise.all([
+    db.siteSettings.findUnique({ where: { id: "site" }, select: { german: true } }),
+    connectedAddress(db),
+    searchParams,
+  ]);
   return (
     <>
       <PageTitle title="Settings">Who the site says you are. Search engines and AI assistants read this too.</PageTitle>
       <SettingsForm site={await getSite()} german={siteGerman.safeParse(row?.german).data ?? null} />
+      <MailPanel address={address} ready={gmailReady()} result={typeof mail === "string" ? mail : undefined} />
     </>
   );
 }

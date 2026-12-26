@@ -15,3 +15,6 @@ export const visitorHash = (headers: Headers, now: Date) =>
 
 /** For limits only: who is sending too much, without keeping the address itself. */
 export const senderHash = (headers: Headers) => digest(`sender|${address(headers)}`) ?? "all";
+
+/** For limits only: who already got a thank-you today. */
+export const recipientHash = (email: string) => digest(`recipient|${email.toLowerCase()}`) ?? "all";
