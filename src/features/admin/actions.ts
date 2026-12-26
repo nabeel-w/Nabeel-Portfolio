@@ -461,6 +461,13 @@ export async function markMessage(form: FormData): Promise<void> {
   refresh();
 }
 
+/** Moves a message out of the spam folder. */
+export async function rescueMessage(form: FormData): Promise<void> {
+  const { db } = await requireAdmin();
+  await db.contactSubmission.updateMany({ where: { id: String(form.get("id")) }, data: { source: null, read: false } });
+  refresh();
+}
+
 export async function deleteMessage(form: FormData): Promise<void> {
   const { db } = await requireAdmin();
   await db.contactSubmission.deleteMany({ where: { id: String(form.get("id")) } });

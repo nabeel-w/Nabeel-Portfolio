@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AdminNav } from "@/components/admin/nav";
 import { Mark } from "@/components/brand/mark";
+import { notSpam } from "@/features/admin/library";
 import { requireAdmin } from "@/lib/session";
 
 // Every screen here reads the session, so none can be prerendered
@@ -37,7 +38,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
 
 async function Unread() {
   const { db } = await requireAdmin();
-  const count = await db.contactSubmission.count({ where: { read: false } });
+  const count = await db.contactSubmission.count({ where: { read: false, OR: notSpam } });
   return count > 0 && <span className="ml-2 font-bold text-accent-ink">{count} new</span>;
 }
 

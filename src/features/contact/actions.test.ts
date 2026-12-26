@@ -22,16 +22,19 @@ const good = { name: "Ada", email: "ada@example.com", message: "Hello, I read yo
 
 describe("sendMessage", () => {
   const create = vi.fn();
+  const findFirst = vi.fn();
   beforeEach(() => {
     create.mockReset();
+    findFirst.mockReset().mockResolvedValue(null);
     mailEnquiry.mockReset();
+    recordEvent.mockReset();
     allow.mockReset().mockResolvedValue(true);
-    getDb.mockReturnValue({ contactSubmission: { create } });
+    getDb.mockReturnValue({ contactSubmission: { create, findFirst } });
   });
 
   it("saves only the three fields people can see", async () => {
     expect((await send({ ...good, read: "true", id: "x" }))?.ok).toBe(true);
-    expect(create).toHaveBeenCalledWith({ data: good });
+    expect(create).toHaveBeenCalledWith({ data: { ...good, source: null } });
     expect(mailEnquiry).toHaveBeenCalledWith(expect.anything(), good, "en");
   });
 
@@ -40,6 +43,14 @@ describe("sendMessage", () => {
     expect(Object.keys(state?.errors ?? {})).toEqual(["email", "message"]);
     expect(state?.values).toMatchObject({ name: "Ada", message: "short" });
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it("saves likely spam with the reason, but sends no email", async () => {
+    findFirst.mockResolvedValue({ id: "other" });
+    expect((await send({ ...good, seconds: "42.0" }))?.ok).toBe(true);
+    expect(create.mock.calls[0][0].data.source).toBe("spam: the same text came from someone else");
+    expect(mailEnquiry).not.toHaveBeenCalled();
+    expect(recordEvent).toHaveBeenCalledTimes(0);
   });
 
   it("quietly drops bots, and stops floods", async () => {

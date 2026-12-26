@@ -14,6 +14,8 @@ export function ContactForm() {
   const [state, action, pending] = useActionState(sendMessage, null);
   const form = useRef<HTMLFormElement>(null);
   const done = useRef<HTMLParagraphElement>(null);
+  const started = useRef<number>(null);
+  const seconds = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (state?.ok) done.current?.focus();
@@ -43,7 +45,16 @@ export function ContactForm() {
   const [name, email, message] = [field("name"), field("email"), field("message")];
 
   return (
-    <form ref={form} action={action} noValidate className="grid max-w-[34rem] gap-6">
+    <form
+      ref={form}
+      action={action}
+      noValidate
+      onFocus={() => (started.current ??= performance.now())}
+      onSubmit={() => {
+        if (seconds.current && started.current !== null) seconds.current.value = ((performance.now() - started.current) / 1000).toFixed(1);
+      }}
+      className="grid max-w-[34rem] gap-6"
+    >
       <div className="grid gap-6 sm:grid-cols-2">
         <Shell label={text.name} {...name.shell}>
           <Input autoComplete="name" className="h-12 text-base md:text-base" {...name.control} />
@@ -56,6 +67,7 @@ export function ContactForm() {
         <Textarea rows={5} className="min-h-32 text-base md:text-base" {...message.control} />
       </Shell>
       <input type="hidden" name="locale" value={locale} />
+      <input ref={seconds} type="hidden" name="seconds" />
       <div aria-hidden="true" className="absolute -left-[9999px]">
         <label>
           Leave this empty
