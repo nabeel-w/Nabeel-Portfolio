@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { Markdown } from "@/components/site/markdown";
 import { ReadingPage } from "@/components/site/reading-page";
@@ -10,6 +11,7 @@ import { type Locale, localPath } from "@/i18n/locale";
 import { pages } from "@/i18n/pages";
 import { longDate } from "@/lib/dates";
 import { mainHeadings } from "@/lib/headings";
+import { partsOf } from "@/lib/series";
 import { siteUrl } from "@/lib/site-url";
 import { ItemLink } from "./item-link";
 
@@ -48,6 +50,8 @@ export async function PostView({ slug, locale }: { slug: string; locale: Locale 
   // Not translated yet, so the English one has to do
   if (post.lang !== locale) redirect(`/blog/${post.slug}`);
   const posts = await getPosts(locale);
+  const parts = partsOf(post, posts);
+  const part = parts.findIndex((p) => p.slug === post.slug) + 1;
   const at = posts.findIndex((p) => p.slug === post.slug);
   const around = [
     { label: text.newer, post: posts[at - 1] },
@@ -62,24 +66,67 @@ export async function PostView({ slug, locale }: { slug: string; locale: Locale 
       path={post.hasGerman ? `/blog/${post.slug}` : "/blog"}
       contents={mainHeadings(post.body)}
       meta={
-        <p className="mt-8 text-muted-foreground">
-          <time dateTime={post.publishedAt}>{longDate(post.publishedAt, locale)}</time>, {text.minutes(post.minutes)}
-          {post.project && (
-            <>
-              , {text.about}{" "}
-              <ItemLink className="text-link" locale={locale} lang={post.project.lang} path={`/work/${post.project.slug}`}>
-                {post.project.title}
-              </ItemLink>
-            </>
+        <div className="mt-8 grid gap-3 text-muted-foreground">
+          <p>
+            <time dateTime={post.publishedAt}>{longDate(post.publishedAt, locale)}</time>, {text.minutes(post.minutes)}
+            {post.project && (
+              <>
+                , {text.about}{" "}
+                <ItemLink className="text-link" locale={locale} lang={post.project.lang} path={`/work/${post.project.slug}`}>
+                  {post.project.title}
+                </ItemLink>
+              </>
+            )}
+          </p>
+          {parts.length > 1 && (
+            <p>
+              <a className="text-link" href="#series">
+                {text.part(part, parts.length)}: <span lang="en">{post.series?.title}</span>
+              </a>
+            </p>
           )}
-        </p>
+          {post.topics.length > 0 && (
+            <ul aria-label={text.topics} className="flex flex-wrap gap-x-6 gap-y-3">
+              {post.topics.map((topic) => (
+                <li key={topic.slug}>
+                  <Link className="text-link" href={`${localPath(locale, "/blog")}?topic=${topic.slug}`}>
+                    {topic.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       }
     >
       <article>
         <Markdown locale={locale}>{post.body}</Markdown>
       </article>
       <ShareLinks url={siteUrl(localPath(locale, `/blog/${post.slug}`))} />
-      {around.length > 0 && (
+      {parts.length > 1 && (
+        <nav id="series" aria-labelledby="series-title" className="mt-14 max-w-[42rem] scroll-mt-10 border-t pt-8">
+          <h2 id="series-title" className="text-heading" lang="en">
+            {post.series?.title}
+          </h2>
+          <p className="sr-only">{text.series}</p>
+          <ol className="mt-6 grid list-decimal gap-3 pl-6 marker:text-accent-ink">
+            {parts.map((p) => (
+              <li key={p.slug}>
+                {p.slug === post.slug ? (
+                  <span aria-current="page" className="font-bold">
+                    {p.title}
+                  </span>
+                ) : (
+                  <ItemLink className="text-link" locale={locale} lang={p.lang} path={`/blog/${p.slug}`}>
+                    {p.title}
+                  </ItemLink>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+      {parts.length !== posts.length && around.length > 0 && (
         <nav aria-label={text.more} className="mt-14 grid gap-8 border-t pt-8 sm:grid-cols-2">
           {around.map(({ label, post: other }) => (
             <p key={label}>

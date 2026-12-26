@@ -51,7 +51,17 @@ describe("in German", () => {
   });
 
   it("falls back to the whole English post when the German one is missing or half done", async () => {
-    const row = { slug: "a", title: "A", excerpt: "", publishedBody: "Hi", publishedAt: new Date(), updatedAt: new Date(), project: null };
+    const row = {
+      slug: "a",
+      title: "A",
+      excerpt: "",
+      publishedBody: "Hi",
+      publishedAt: new Date(),
+      updatedAt: new Date(),
+      project: null,
+      tags: [],
+      series: null,
+    };
     const whole = { title: "Ä", excerpt: "Kurz", body: "Hallo" };
     const rows = [null, { ...whole, body: "" }, whole].map((publishedGerman) => ({ ...row, publishedGerman }));
     getDb.mockReturnValue({ post: { findMany: vi.fn().mockResolvedValue(rows) } });
@@ -85,9 +95,14 @@ describe("with a database", () => {
       publishedAt: new Date(),
       updatedAt: new Date(),
       project: { slug: "x", title: "X", status: "DRAFT" },
+      tags: [{ tag: { slug: "ai", name: "AI" } }],
+      series: { slug: "s", title: "S" },
+      seriesOrder: 2,
     };
     getDb.mockReturnValue({ post: { findMany: vi.fn().mockResolvedValue([row]) } });
-    expect((await getPosts())[0].project).toBeNull();
+    const [post] = await getPosts();
+    expect(post.project).toBeNull();
+    expect(post).toMatchObject({ topics: [{ slug: "ai", name: "AI" }], series: { slug: "s", title: "S", order: 2 } });
   });
 
   it("does not hide database errors", async () => {

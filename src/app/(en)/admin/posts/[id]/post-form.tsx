@@ -17,11 +17,16 @@ type Post = {
   coverId: string | null;
   projectId: string;
   publishedAt: string;
+  topics: string;
+  series: string;
+  seriesOrder: string;
   live: boolean;
   german: PostGerman | null;
 };
 
-export function PostForm({ post, projects, library }: { post: Post | null; projects: [string, string][]; library: LibraryImage[] }) {
+type Props = { post: Post | null; projects: [string, string][]; library: LibraryImage[]; allSeries: string[]; allTopics: string[] };
+
+export function PostForm({ post, projects, library, allSeries, allTopics }: Props) {
   return (
     <AdminForm action={savePost} version={post?.version} className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
       {post && <input type="hidden" name="id" value={post.id} />}
@@ -79,6 +84,21 @@ export function PostForm({ post, projects, library }: { post: Post | null; proje
           hint="Empty means now. A later date holds the post back until then, give or take an hour."
         />
         <SelectField name="projectId" label="About a project" defaultValue={post?.projectId} options={[["", "None"], ...projects]} />
+        <TextField
+          name="topics"
+          label="Topics"
+          defaultValue={post?.topics}
+          hint={`Separate with commas.${allTopics.length ? ` So far: ${allTopics.join(", ")}.` : " Readers can filter the blog by them."}`}
+        />
+        <div className="grid grid-cols-[1fr_5rem] items-start gap-3">
+          <TextField name="series" label="Series" defaultValue={post?.series} list="all-series" hint="For posts that belong together." />
+          <TextField name="seriesOrder" label="Part" inputMode="numeric" defaultValue={post?.seriesOrder} />
+          <datalist id="all-series">
+            {allSeries.map((title) => (
+              <option key={title} value={title} />
+            ))}
+          </datalist>
+        </div>
         <TextField
           name="slug"
           label="Address"

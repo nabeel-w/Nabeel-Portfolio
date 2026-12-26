@@ -38,6 +38,10 @@ const en = {
     newer: "Newer",
     older: "Older",
     onlyEnglish: "",
+    part: (n: number, all: number) => `Part ${n} of ${all}`,
+    series: "All parts of this series",
+    topics: "Topics",
+    callouts: { NOTE: "Note", TIP: "Tip", WARNING: "Careful" },
   },
   work: {
     role: "Role",
@@ -114,6 +118,10 @@ const de: typeof en = {
     newer: "Neuer",
     older: "Älter",
     onlyEnglish: "auf Englisch",
+    part: (n, all) => `Teil ${n} von ${all}`,
+    series: "Alle Teile dieser Reihe",
+    topics: "Themen",
+    callouts: { NOTE: "Hinweis", TIP: "Tipp", WARNING: "Achtung" },
   },
   work: {
     role: "Rolle",

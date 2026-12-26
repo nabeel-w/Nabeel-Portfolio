@@ -295,3 +295,28 @@ test("the health check answers and gives nothing away", async ({ request }) => {
   expect(response.status()).toBe(200);
   expect(Object.keys(await response.json()).sort()).toEqual(["backup", "database", "ok"]);
 });
+
+test("the blog can be searched and narrowed to a topic", async ({ page }) => {
+  await skipSplash(page);
+  await page.goto("/blog");
+  const titles = page.getByRole("main").getByRole("heading", { level: 2 });
+  await expect(titles).toHaveCount(3);
+  await page.getByRole("searchbox", { name: "Search" }).fill("sunday deployment");
+  await expect(titles).toHaveText(["A Sunday morning, a deployment warning"]);
+  await page.getByRole("searchbox", { name: "Search" }).fill("zebra");
+  await expect(page.getByText("Nothing here matches that.")).toBeVisible();
+
+  // With the built-in content every post has topics. The live content may have none
+  await page.goto("/blog/journey-of-a-file-through-anonify");
+  await expect(page.getByRole("navigation", { name: "Rebuilding Anonify" }).getByRole("listitem")).toHaveCount(3);
+  const topic = page.getByRole("list", { name: "Topics" }).getByRole("link").first();
+  if (!(await topic.count())) return;
+  const name = (await topic.textContent())!;
+  await topic.click();
+  await expect(page.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
+  expect(await titles.count()).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  await expect(titles).toHaveCount(3);
+  await page.goBack();
+  await expect(page.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
+});

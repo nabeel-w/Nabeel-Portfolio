@@ -16,10 +16,21 @@ export default async function EditPostPage({ params, searchParams }: PageProps<"
   const { db } = await requireAdmin();
   const { id } = await params;
   const { restored } = await searchParams;
-  const [post, projects, library] = await Promise.all([
-    id === "new" ? null : db.post.findUnique({ where: { id }, include: { revisions: { orderBy: { createdAt: "desc" }, take: 10 } } }),
+  const [post, projects, library, series, topics] = await Promise.all([
+    id === "new"
+      ? null
+      : db.post.findUnique({
+          where: { id },
+          include: {
+            revisions: { orderBy: { createdAt: "desc" }, take: 10 },
+            series: true,
+            tags: { orderBy: { order: "asc" }, include: { tag: true } },
+          },
+        }),
     db.project.findMany({ orderBy: { order: "asc" }, select: { id: true, title: true } }),
     getLibrary(db),
+    db.series.findMany({ orderBy: { title: "asc" }, select: { title: true } }),
+    db.tag.findMany({ orderBy: { name: "asc" }, select: { name: true } }),
   ]);
   if (id !== "new" && !post) notFound();
 
@@ -33,6 +44,8 @@ export default async function EditPostPage({ params, searchParams }: PageProps<"
         key={`${id}-${restored ?? ""}`}
         projects={projects.map((p) => [p.id, p.title])}
         library={library}
+        allSeries={series.map((s) => s.title)}
+        allTopics={topics.map((t) => t.name)}
         post={
           post && {
             id: post.id,
@@ -44,6 +57,9 @@ export default async function EditPostPage({ params, searchParams }: PageProps<"
             coverId: post.coverId,
             projectId: post.projectId ?? "",
             publishedAt: post.publishedAt?.toISOString() ?? "",
+            topics: post.tags.map(({ tag }) => tag.name).join(", "),
+            series: post.series?.title ?? "",
+            seriesOrder: post.seriesOrder?.toString() ?? "",
             live: post.status === "PUBLISHED",
             german: postGerman.safeParse(post.german).data ?? null,
           }

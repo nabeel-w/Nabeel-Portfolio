@@ -16,6 +16,13 @@ describe("Markdown", () => {
     expect(container.querySelector("script, img")).toBeNull();
   });
 
+  it("turns marked quotes into titled boxes, and leaves other quotes alone", () => {
+    const { container } = render(<Markdown locale="de">{"> [!TIP]\n> Kurz *halten*.\n\n> Nur ein Zitat\n\n> [!OTHER] x"}</Markdown>);
+    expect(screen.getByRole("note")).toHaveTextContent("Tipp Kurz halten.");
+    expect(screen.getByText("Tipp")).toHaveClass("callout-title");
+    expect(container.querySelectorAll("blockquote")).toHaveLength(2);
+  });
+
   it("drops javascript: links", () => {
     render(<Markdown>{"[click](javascript:alert(1))"}</Markdown>);
     expect(screen.getByText("click").getAttribute("href") ?? "").not.toContain("javascript");

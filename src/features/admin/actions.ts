@@ -54,6 +54,11 @@ function nextSlug(wanted: string, title: string, current: { slug: string; previo
   return { slug, previousSlugs: [...new Set(moved)].filter((s) => s !== slug) };
 }
 
+/** Names with their addresses. "Next.js" and "next js" are the same thing. */
+const bySlug = (names: string[]) => [
+  ...new Map(names.map((name) => [slugify(name), { name, slug: slugify(name) }])).values().filter((item) => item.slug),
+];
+
 const publishFields = (intent: string) =>
   intent === "publish" ? { status: "PUBLISHED" as const } : intent === "unpublish" ? { status: "DRAFT" as const } : {};
 
@@ -90,7 +95,8 @@ export async function savePost(_previous: ActionState, form: FormData): Promise<
   const { db, user } = await requireAdmin();
   const parsed = postSchema.safeParse(values(form));
   if (!parsed.success) return invalid(parsed.error);
-  const { id, version, intent, slug: wanted, publishedAt, german, ...fields } = parsed.data;
+  const { id, version, intent, slug: wanted, publishedAt, german, topics, series, seriesOrder, ...fields } = parsed.data;
+  if (series && !slugify(series)) return failed("Nothing was saved yet.", { series: "Use at least one letter from A to Z" });
   if (intent === "publish" && !fields.body.trim()) return failed("Write something before you publish.", { body: "The post is empty" });
 
   const blocked = intent === "publish" && (await notReady(db, { ...fields, german }));
@@ -122,9 +128,21 @@ export async function savePost(_previous: ActionState, form: FormData): Promise<
     intent === "publish" && fields.body !== current?.publishedBody
       ? { revisions: { create: { title: fields.title, body: fields.body, authorId: user.id } } }
       : {};
-  const saved = id
-    ? await db.post.update({ where: { id }, data: { ...data, ...revision } })
-    : await db.post.create({ data: { ...data, ...revision } });
+  const saved = await db.$transaction(async (tx) => {
+    const key = series && { slug: slugify(series) };
+    const seriesId = key ? (await tx.series.upsert({ where: key, update: {}, create: { ...key, title: series } })).id : null;
+    const all = { ...data, ...revision, seriesId, seriesOrder: seriesId ? seriesOrder : null };
+    const post = id ? await tx.post.update({ where: { id }, data: all }) : await tx.post.create({ data: all });
+    await tx.postTag.deleteMany({ where: { postId: post.id } });
+    for (const [order, tag] of bySlug(topics).entries()) {
+      const row = await tx.tag.upsert({ where: { slug: tag.slug }, update: {}, create: tag });
+      await tx.postTag.create({ data: { postId: post.id, tagId: row.id, order } });
+    }
+    // A corrected name shouldn't leave the old one behind
+    await tx.series.deleteMany({ where: { posts: { none: {} } } });
+    await tx.tag.deleteMany({ where: { posts: { none: {} }, projects: { none: {} } } });
+    return post;
+  });
 
   invalidate.post(saved.slug, ...(current ? [current.slug] : []));
   if (!id) redirect(`/admin/posts/${saved.id}`);
@@ -172,11 +190,10 @@ export async function saveProject(_previous: ActionState, form: FormData): Promi
     ...publishFields(intent),
     publishedAt: current?.publishedAt ?? (intent === "publish" ? new Date() : null),
   };
-  const names = technologies.map((name) => ({ name, slug: slugify(name) })).filter((t) => t.slug);
   const saved = await db.$transaction(async (tx) => {
     const project = id ? await tx.project.update({ where: { id }, data }) : await tx.project.create({ data });
     await tx.projectTechnology.deleteMany({ where: { projectId: project.id } });
-    for (const [order, tech] of [...new Map(names.map((t) => [t.slug, t])).values()].entries()) {
+    for (const [order, tech] of bySlug(technologies).entries()) {
       // The group is not shown on the site yet, so new ones start in BACKEND
       const row = await tx.technology.upsert({ where: { slug: tech.slug }, update: {}, create: { ...tech, group: "BACKEND" } });
       await tx.projectTechnology.create({ data: { projectId: project.id, technologyId: row.id, order } });
