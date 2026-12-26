@@ -232,6 +232,7 @@ model Project {
   tags         ProjectTag[]
   technologies ProjectTechnology[]
   posts        Post[]
+  revisions    ProjectRevision[]
 
   seoTitle       String?
   seoDescription String?
@@ -416,6 +417,19 @@ model Section {
 
   @@index([pageId, order])
   @@index([pageId, publishedVisible, publishedOrder])
+}
+
+/// The texts of a project as they were before a save replaced them
+model ProjectRevision {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  /// { title, tagline, summary, role, body, german }
+  snapshot  Json
+  authorId  String?
+  createdAt DateTime @default(now())
+
+  @@index([projectId, createdAt])
 }
 
 model PageRevision {

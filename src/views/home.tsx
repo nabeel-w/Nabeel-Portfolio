@@ -159,6 +159,7 @@ export async function HomeView({ locale }: { locale: Locale }) {
               {text.hello}
             </h2>
             <p className="mt-5 max-w-[30rem] text-lg text-muted-foreground">{text.helloText}</p>
+            {site.availability && <p className="mt-4 max-w-[30rem] text-lg text-accent-ink">{site.availability}</p>}
             <div className="mt-9">
               <ContactForm />
             </div>

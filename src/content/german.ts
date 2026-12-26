@@ -7,6 +7,7 @@ import type { PostGerman, ProjectGerman, SiteGerman, StageGerman } from "@/featu
 export const site: SiteGerman = {
   role: "Softwareentwickler",
   location: "Kalkutta, Indien",
+  availability: "",
   bio: "Nabeel Wasif ist Full-Stack-Entwickler aus Kalkutta in Indien. Er arbeitet bei Citizen Techies an einer Projektmanagement-Plattform für Bauunternehmen, bei der KI-Agenten das Team unterstützen, und betreut Anonify, ein quelloffenes Werkzeug zum Schwärzen von Dokumenten. Für den Masterstudiengang Research in Computer and Systems Engineering an der TU Ilmenau zieht er nach Ilmenau.",
 };
 

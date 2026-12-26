@@ -7,7 +7,7 @@ const body = z.string().max(200_000, "This text is too long to save");
 export const postGerman = z.object({ title: words(140), excerpt: words(300), body });
 export const projectGerman = z.object({ title: words(120), tagline: words(160), summary: words(300), role: words(120), body });
 export const stageGerman = z.object({ title: words(140), city: words(80), country: words(80) });
-export const siteGerman = z.object({ role: words(80), location: words(80), bio: words(1200) });
+export const siteGerman = z.object({ role: words(80), location: words(80), bio: words(1200), availability: words(200).default("") });
 
 export type PostGerman = z.infer<typeof postGerman>;
 export type ProjectGerman = z.infer<typeof projectGerman>;

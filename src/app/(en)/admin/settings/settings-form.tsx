@@ -27,6 +27,13 @@ export function SettingsForm({ site, german }: { site: Site; german: SiteGerman 
         defaultValue={site.bio}
         hint="Plain facts, written about you by name. Shown on the About page, and used by search and AI assistants."
       />
+      <TextField
+        name="availability"
+        label="Open to"
+        defaultValue={site.availability ?? ""}
+        placeholder="Open to working student jobs in Germany"
+        hint="One sentence beside the contact form. AI assistants read it too. Leave it empty to say nothing."
+      />
       <CvField url={site.cvUrl} />
       <fieldset className="grid gap-3">
         <legend className="mb-2 font-medium">Profiles</legend>
@@ -54,6 +61,7 @@ export function SettingsForm({ site, german }: { site: Site; german: SiteGerman 
       <GermanSection filled={Boolean(german)} hint="Anything left empty is shown in English.">
         <TextField name="german.role" label="Job title in German" lang="de" defaultValue={german?.role} />
         <TextField name="german.location" label="Location in German" lang="de" defaultValue={german?.location} />
+        <TextField name="german.availability" label="Open to, in German" lang="de" defaultValue={german?.availability} />
         <TextArea name="german.bio" label="Bio in German" lang="de" rows={6} defaultValue={german?.bio} />
       </GermanSection>
       <div className="flex flex-wrap items-center gap-5">
