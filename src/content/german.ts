@@ -24,6 +24,16 @@ export const stages: Record<string, StageGerman> = {
 export const imageAlts: Record<string, string> = {
   "blog/anonify-workflow-anim.webp": "Anonify im Einsatz: Vorschläge werden geprüft und eine geschwärzte Datei wird exportiert",
   "blog/anonify-journey.webp": "Schaubild einer Datei auf ihrem Weg durch Anonify, vom Hochladen bis zum geprüften Download",
+  "covers/code-space.webp": "Illustration: Die Low-Poly-Figur spielt an einem Arcade-Automaten, auf dessen Bildschirm Codezeilen leuchten",
+  "covers/tapup.webp": "Illustration: Dateien fliegen von der Low-Poly-Figur in einen gelben Ordner, jede mit einem grünen Etikett",
+  "covers/assessor-agent.webp":
+    "Illustration: Die Low-Poly-Figur prüft eine Liste mit der Lupe, daneben steht ein Tresor mit dem Symbol von Assessor Agent",
+  "covers/anonify-original.webp":
+    "Illustration: Das erste Anonify-Logo, ein Schild mit Kapuzenfigur, steht wie ein Museumsstück auf einem Sockel, und die Low-Poly-Figur blickt zurück",
+  "covers/agent-asks.webp":
+    "Illustration: Ein kleiner Roboter hält ein Dokument mit einer grünen Zeile hoch, und die Low-Poly-Figur greift nach einem grünen Knopf",
+  "covers/old-project.webp":
+    "Illustration: Die Low-Poly-Figur hebt mit einem Kaffee in der Hand einen alten Computer mit grünem Warnzeichen aus einer Holztruhe",
 };
 
 export const projects: Record<string, ProjectGerman> = {
@@ -75,6 +85,81 @@ Bevor sich etwas herunterladen lässt, wird die fertige Datei noch einmal geöff
 
 Anonify verarbeitet PDF, Word, Excel, PowerPoint, E-Mails, ganze Postfächer, CSV, reinen Text, RTF und Bilder. Du kannst deinen eigenen KI-Anbieter einbinden, auch Modelle, die komplett auf deinem Rechner laufen. Das Projekt steht unter der Apache-2.0-Lizenz und läuft aus einem veröffentlichten Docker-Image.`,
   },
+  "assessor-agent": {
+    title: "Assessor Agent",
+    tagline: "KI-Hilfe für Nachweise, die das Haus nicht verlassen dürfen",
+    summary:
+      "Ein Helfer für Sicherheitsprüfungen, der auf dem eigenen Rechner läuft, alles verschlüsselt und jede Entscheidung einem Menschen überlässt.",
+    role: "Hauptentwickler",
+    body: `## Das Problem
+
+IRAP-Prüfer kontrollieren, ob eine Organisation die Sicherheitsvorgaben der australischen Regierung erfüllt. Dafür lesen sie Berge von Nachweisen, ordnen sie Hunderten von Vorgaben zu und fragen nach allem, was fehlt.
+
+Beim Lesen könnte KI helfen. Die Nachweise sind aber oft zu heikel für einen Onlinedienst, und jede Entscheidung muss sich später erklären lassen.
+
+## Die Regel dahinter
+
+Das Modell schlägt vor. Entscheiden darf nur der Mensch, und nichts Ungeprüftes wird exportiert.
+
+\`\`\`mermaid
+flowchart LR
+  accTitle: Wie aus einem Nachweis eine Entscheidung wird
+  A[Nachweis, verschlüsselt] --> B[Feste Regeln finden Lücken]
+  B --> C[Lokales Modell schlägt vor]
+  C --> D{Steht das Zitat wirklich da?}
+  D -->|nein| E[Zurückgehalten]
+  D -->|ja| F{Der Mensch entscheidet}
+  F --> G[Signierter Eintrag]
+\`\`\`
+
+## So funktioniert es
+
+- **Alles bleibt auf deinem Rechner.** Das Programm läuft ohne Internet und spricht nur mit dem Modell, das du auswählst. Standardmäßig läuft dieses Modell auf Hardware, der du vertraust.
+- **Auf der Festplatte ist alles verschlüsselt.** Das gilt auch für Dateinamen und den Suchindex, und abschalten lässt es sich nicht.
+- **Zuerst kommen feste Regeln.** Fehlende Nachweise, veraltete Dokumente und kaputte Verweise findet gewöhnlicher Code. Das Modell kommt nur dran, wenn etwas gelesen und verstanden werden muss.
+- **Dateien gelten als gefährlich.** Jede wird in einem eigenen Prozess ohne Netzwerk geöffnet, der beendet wird, wenn er zu lange braucht oder zu viel Speicher belegt.
+- **Jeder Schritt wird festgehalten.** Das Protokoll ist verkettet und signiert, spätere Änderungen fallen also auf.
+
+## Wo es steht
+
+Es ist eine frühe Version, die sich noch schnell verändert. Sie läuft im Terminal unter Linux, macOS und Windows, und wer möchte, bekommt dazu eine Desktop-App mit demselben Kern. Der Code ist öffentlich.
+
+Das Werkzeug ist weder zertifiziert noch unabhängig geprüft, und es hat keine Verbindung zum Australian Signals Directorate, das hinter dem IRAP-Programm steht.`,
+  },
+  tapup: {
+    title: "TapUp",
+    tagline: "Dateien, die sich selbst beschriften",
+    summary: "Ein Ort für deine Dateien, an dem jede ihre eigenen Schlagwörter bekommt, damit du sie über ihr Thema wiederfindest.",
+    role: "Entwickler",
+    body: `## Das Problem
+
+Dateien sammeln sich schneller an, als irgendjemand sie sortiert. Einen Monat später weißt du noch, worum es in einem Dokument ging, aber nicht mehr, wie es heißt.
+
+## Die Idee
+
+Du legst eine Datei ab, und TapUp vergibt die Schlagwörter. Danach findest du sie über ihren Namen oder über ihr Thema.
+
+\`\`\`mermaid
+flowchart LR
+  accTitle: Der Weg einer Datei durch TapUp
+  A[Dein Browser] -->|lädt direkt hoch| B[Cloud-Speicher]
+  B -->|schickt eine Nachricht| C[Dienst für Schlagwörter]
+  C --> D[Zwischenspeicher]
+  D -->|einmal am Tag| E[Datenbank]
+  D --> F[Suche nach Name oder Schlagwort]
+\`\`\`
+
+## So funktioniert es
+
+- **Der Server fasst die Datei nie an.** Er gibt deinem Browser einen Link, der 15 Minuten gilt, und der Upload geht direkt zu Google Cloud Storage.
+- **Auf die Schlagwörter wartet niemand.** Kommt eine Datei an, verschickt der Speicher eine Nachricht. Ein eigener Dienst sucht die Schlüsselwörter heraus und meldet sich zurück.
+- **Erst schnell, dann sicher.** Neue Angaben landen in einem Redis-Zwischenspeicher und sind sofort da. Einmal am Tag werden sie nach PostgreSQL übertragen.
+- **Auch andere Programme können es nutzen.** Du kannst eigene API-Schlüssel anlegen, und für den Upload per Code gibt es ein [kleines Paket auf npm](https://www.npmjs.com/package/tapup-wrapper-client).
+
+## Der knifflige Teil
+
+Einen Tag lang gibt es die neuesten Angaben nur im Zwischenspeicher. Deshalb merkt sich die tägliche Übertragung, was sie schon kopiert hat, und nichts wird doppelt übertragen.`,
+  },
   "code-space": {
     title: "CodeSpace",
     tagline: "Code im Browser schreiben und ausführen",
@@ -83,11 +168,21 @@ Anonify verarbeitet PDF, Word, Excel, PowerPoint, E-Mails, ganze Postfächer, CS
     role: "Entwickler",
     body: `## Das Problem
 
-Wer Code ausführen will, den jemand auf einer Webseite eintippt, braucht mehrere Laufzeitumgebungen auf dem Server. Deshalb ließ sich die erste Version kaum irgendwo betreiben.
+Ich wollte eine Seite, auf der du Code eintippst, auf einen Knopf drückst und siehst, was er tut. Dahinter braucht der Server für jede Sprache eine funktionierende Umgebung.
 
-## Was sich geändert hat
+## So funktioniert es
 
-Ich habe die Anwendung und ihre Laufzeitumgebungen in ein einziges Docker-Image gepackt und bei Google Cloud bereitgestellt. Auf meinem Laptop und in der Cloud läuft derselbe Container, es muss also nichts von Hand installiert werden.
+Du meldest dich an, wählst Python, C, C++, JavaScript oder PHP und lässt deinen Code laufen. Er wird in deinem Konto gespeichert, du kannst also später weitermachen.
+
+Jede Sprache nimmt ihren eigenen Weg. Python-Code geht direkt an den Interpreter. C und C++ werden in eine Datei geschrieben, übersetzt, gestartet und danach wieder aufgeräumt. Was das Programm ausgibt, erscheint auf der Seite, und Fehlermeldungen auch.
+
+## Was sich später geändert hat
+
+Wegen der vielen Sprachen ließ sich die erste Version kaum irgendwo betreiben. Ein Jahr später habe ich die Anwendung mit allem, was sie braucht, in ein einziges Docker-Image gepackt und bei Google Cloud bereitgestellt. Auf meinem Laptop und in der Cloud lief derselbe Container, von Hand installiert werden musste nichts.
+
+## Was ich heute anders machen würde
+
+Alle Programme liefen im selben Container und ohne Zeitlimit. Heute bekäme jeder Lauf seine eigene kleine Umgebung, die sich nach ein paar Sekunden schließt.
 
 ## Was ich gelernt habe
 

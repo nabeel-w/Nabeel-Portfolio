@@ -2,12 +2,16 @@ import type { ReactNode } from "react";
 import type { Locale } from "@/i18n/locale";
 import { pages } from "@/i18n/pages";
 import type { Heading } from "@/lib/headings";
+import type { Cover } from "@/features/content/queries";
+import { CoverImage } from "./cover-image";
 import { SiteHeader } from "./header";
 
 type Props = {
   title: string;
   lead: string;
   meta?: ReactNode;
+  /** Leave it out when the text already shows the same picture */
+  cover?: Cover | null;
   contents?: Heading[];
   locale?: Locale;
   /** The English address, for the language switch */
@@ -16,7 +20,7 @@ type Props = {
 };
 
 /** The white room: header, a title block and calm long-form content. */
-export function ReadingPage({ title, lead, meta, contents = [], locale = "en", path, children }: Props) {
+export function ReadingPage({ title, lead, meta, cover, contents = [], locale = "en", path, children }: Props) {
   return (
     <div className="room">
       <SiteHeader locale={locale} path={path} />
@@ -24,6 +28,11 @@ export function ReadingPage({ title, lead, meta, contents = [], locale = "en", p
         <h1 className="max-w-[22ch] text-title">{title}</h1>
         <p className="mt-5 max-w-[42rem] text-xl text-muted-foreground">{lead}</p>
         {meta}
+        {cover && (
+          <div className="mt-12 max-w-[60rem]">
+            <CoverImage cover={cover} sizes="(min-width: 1024px) 60rem, 92vw" className="rounded-sm" />
+          </div>
+        )}
         <div className="mt-14 xl:flex xl:justify-between">
           <div className="min-w-0 grow">{children}</div>
           {contents.length > 2 && (

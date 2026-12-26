@@ -46,4 +46,19 @@ Save the result in `assets/character/`, add it to `scripts/build-art.mjs` and ru
 | Knocked out, 6 frames | `knockout.png`             | "Something broke"                | Dizzy, falling, flat on his back beside the guitar. No injuries      |
 | Waving, 8 frames      | `wave.png`                 | Emails, admin overview           | Only the arm, the head and a small smile move                        |
 
+### Covers
+
+Six covers in `assets/media/covers`, made as one set at 1536x1024. Each prompt repeats: "same character, same setting and light", near-black background, faint green rain, dark floor with a soft reflection, lots of empty space, no text. Their descriptions start with "Illustration", so nobody takes them for a product.
+
+| Cover                   | Used on                    | Scene                                                                          |
+| ----------------------- | -------------------------- | ------------------------------------------------------------------------------ |
+| `code-space.webp`       | CodeSpace                  | Playing an arcade cabinet that runs code, five cartridges above it             |
+| `tapup.webp`            | TapUp                      | Tossing files into an amber folder, each one gets a green tag                  |
+| `assessor-agent.webp`   | Assessor Agent             | Checking a list with a magnifying glass, beside a safe with the project's icon |
+| `anonify-original.webp` | Anonify, the original      | The old logo as a museum piece, a marker pen in hand                           |
+| `agent-asks.webp`       | "An agent that has to ask" | A small robot shows one suggestion, the person has the button                  |
+| `old-project.webp`      | "A Sunday morning..."      | Lifting an old computer out of a chest, coffee in hand                         |
+
+For the two with a logo, the real logo file was attached and the prompt said "unchanged in shape and colours".
+
 The logo was picked from a sheet of four ideas (curls with a redaction bar as sunglasses) and then drawn by hand as SVG in `build-art.mjs`. The two pictures in `assets/blog` are the owner's own, from the LinkedIn posts.
