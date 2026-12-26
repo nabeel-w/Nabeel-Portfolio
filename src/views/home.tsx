@@ -1,3 +1,4 @@
+import { ProfileLink } from "@/components/site/profile-link";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -166,9 +167,7 @@ export async function HomeView({ locale }: { locale: Locale }) {
             <p className="mt-10 flex flex-wrap gap-x-7 gap-y-3 text-muted-foreground">
               {text.findMe}
               {site.socials.map((s) => (
-                <a key={s.url} href={s.url} rel="me noopener" className="text-link text-foreground">
-                  {s.label}
-                </a>
+                <ProfileLink key={s.url} {...s} className="text-foreground" />
               ))}
             </p>
           </div>

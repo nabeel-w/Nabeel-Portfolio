@@ -31,11 +31,21 @@ Special Elite for headings, buttons and menus. Courier Prime for everything peop
 - One thing moves at a time, and only when it says something: the rain is the background, the lens shows the code inside the character, the run means loading.
 - Nothing flashes more than three times a second. The cursor blinks about once a second.
 - Every moving thing has a still version for people who prefer reduced motion: no splash, no rain, a still picture instead of a moving one. Moving pictures can always be paused.
+- Letters behave like a typewriter: they appear one after another or jump in steps, and never slide or fade in word by word. A title decodes in under half a second when someone points at it or reaches it with the keyboard.
+- Hover and focus take 0.2 seconds or less. The splash leaves in 0.6 seconds, starting slowly and ending slowly.
+- The camera never moves by itself. The character leans a little with the mouse, and that is all.
 - Sound is off until someone turns it on.
 
 ## Pictures
 
 The character is generated in ChatGPT from the approved originals in `assets/character`, always passing the existing picture along so he stays the same person. Generated art never stands in for a product screenshot. Pictures and small moving ones only, no video.
+
+## What we took, and what we left
+
+- From The Matrix: green code on black, and the white room. Not its logo, its actors or its film stills.
+- From old arcade games: the select screen, the low-poly hero, "continue?" jokes. Not the clutter around the screen.
+- From typewriters: the worn letters and the block cursor. Not paper textures or sepia.
+- From AshyanPortfolio: a full CMS behind a fast site, and share previews. Not its look.
 
 ## Phones
 

@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { BrandIcon, brandOf } from "@/components/brand/brand-icon";
 import type { Site } from "@/features/content/queries";
 import { type Locale, localPath } from "@/i18n/locale";
 import { pages } from "@/i18n/pages";
+import { ProfileLink } from "./profile-link";
 import { SoundToggle } from "./sound-toggle";
 import { Terminal } from "./terminal";
 
@@ -14,17 +14,11 @@ export function SiteFooter({ site, locale }: { site: Site; locale: Locale }) {
           {site.name}, {site.location}
         </p>
         <ul className="flex flex-wrap gap-x-6 gap-y-3">
-          {site.socials.map((s) => {
-            const brand = brandOf(s.url);
-            return (
-              <li key={s.url} className="flex items-center gap-2">
-                {brand && <BrandIcon brand={brand} className="size-[1.125rem]" />}
-                <a className="text-link" href={s.url} rel="me noopener">
-                  {s.label}
-                </a>
-              </li>
-            );
-          })}
+          {site.socials.map((s) => (
+            <li key={s.url}>
+              <ProfileLink {...s} />
+            </li>
+          ))}
           <li>
             <Link className="text-link" href={localPath(locale, "/privacy")}>
               {pages[locale].privacy}
