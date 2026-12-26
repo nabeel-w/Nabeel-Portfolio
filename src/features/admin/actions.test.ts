@@ -234,3 +234,52 @@ describe("images", () => {
     expect(storage.deleteMedia).not.toHaveBeenCalled();
   });
 });
+
+describe("the CV", () => {
+  const siteSettings = { findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn(), upsert: vi.fn() };
+  const file = (content: string, name = "x") => {
+    const data = new FormData();
+    data.set("file", new File([content], name));
+    return data;
+  };
+  beforeEach(() => {
+    storage.writeMedia.mockReset();
+    storage.deleteMedia.mockReset().mockResolvedValue(undefined);
+    siteSettings.update.mockReset();
+    siteSettings.findUnique.mockReset().mockResolvedValue({ name: "Nabeel Wasif", cvUrl: "/media/cv/old.pdf" });
+    requireAdmin.mockResolvedValue({ db: { siteSettings } });
+  });
+
+  it.each([
+    ["%PDF-1.7 ...", "pdf"],
+    ["PK\x03\x04 word/document.xml", "docx"],
+  ])("takes %j, names it after the owner and removes the old one", async (content, type) => {
+    const result = await actions.uploadCv(file(content, "whatever.exe"));
+    expect(result).toEqual({ url: expect.stringMatching(new RegExp(`^/media/cv/nabeel-wasif-cv-[0-9a-f]{8}\\.${type}$`)) });
+    expect(siteSettings.update.mock.calls[0][0].data).toEqual({ cvUrl: (result as { url: string }).url });
+    expect(storage.deleteMedia).toHaveBeenCalledWith("cv/old.pdf");
+    expect(updateTag).toHaveBeenCalledWith("site");
+  });
+
+  it.each([
+    ["a web page", "<html>"],
+    ["another zip", "PK\x03\x04 xl/workbook.xml"],
+    ["a Word file with macros", "PK\x03\x04 word/document.xml word/vbaProject.bin"],
+    ["something huge", `%PDF-${"x".repeat(4 * 1024 * 1024)}`],
+  ])("refuses %s, whatever it is called", async (_name, content) => {
+    expect(await actions.uploadCv(file(content, "cv.pdf"))).toHaveProperty("error");
+    expect(storage.writeMedia).not.toHaveBeenCalled();
+    expect(storage.deleteMedia).not.toHaveBeenCalled();
+  });
+
+  it("never deletes a file on another site, and survives saving the other settings", async () => {
+    siteSettings.findUnique.mockResolvedValue({ cvUrl: "https://example.com/cv.pdf" });
+    await actions.removeCv();
+    expect(siteSettings.updateMany.mock.calls[0][0].data).toEqual({ cvUrl: null });
+    expect(storage.deleteMedia).not.toHaveBeenCalled();
+    await actions.saveSettings(null, form({ name: "N", role: "R" }));
+    expect(siteSettings.upsert.mock.calls[0][0].update.cvUrl).toBeUndefined();
+    await actions.saveSettings(null, form({ name: "N", role: "R", cvUrl: "" }));
+    expect(siteSettings.upsert.mock.calls[1][0].update.cvUrl).toBeNull();
+  });
+});

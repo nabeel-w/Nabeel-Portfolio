@@ -6,6 +6,7 @@ import { saveSettings } from "@/features/admin/actions";
 import { GermanSection } from "@/components/admin/german-section";
 import type { SiteGerman } from "@/features/content/german";
 import type { Site } from "@/features/content/queries";
+import { CvField } from "./cv-field";
 
 function SocialsError() {
   const error = useAdminForm().state?.errors?.socials;
@@ -26,13 +27,7 @@ export function SettingsForm({ site, german }: { site: Site; german: SiteGerman 
         defaultValue={site.bio}
         hint="Plain facts, written about you by name. Shown on the About page, and used by search and AI assistants."
       />
-      <TextField
-        name="cvUrl"
-        label="CV address"
-        type="url"
-        defaultValue={site.cvUrl ?? ""}
-        hint="Optional. Adds a link to the About page. Anyone can open it, so leave out your phone number and home address."
-      />
+      <CvField url={site.cvUrl} />
       <fieldset className="grid gap-3">
         <legend className="mb-2 font-medium">Profiles</legend>
         {rows.map((s, i) => (

@@ -17,6 +17,7 @@ const types: Record<string, string> = {
   gif: "image/gif",
   avif: "image/avif",
   pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 };
 
 export type StoredFile = { body: ReadableStream<Uint8Array> | Uint8Array<ArrayBuffer>; contentType: string };

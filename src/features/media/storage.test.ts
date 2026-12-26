@@ -37,6 +37,14 @@ describe("with a private Blob store", () => {
     expect(response.headers.get("cache-control")).toContain("immutable");
   });
 
+  it("shows a CV in the browser or downloads it, and lets go of it soon", async () => {
+    blob.get.mockImplementation(async () => ({ statusCode: 200, stream: new Response("x").body }));
+    const pdf = await request("cv/me-cv-1.pdf");
+    expect(pdf.headers.get("content-disposition")).toBe('inline; filename="me-cv-1.pdf"');
+    expect(pdf.headers.get("cache-control")).toBe("public, max-age=300");
+    expect((await request("cv/me-cv-1.docx")).headers.get("content-disposition")).toMatch(/^attachment/);
+  });
+
   it("answers 404 for a missing file, without caching it for long", async () => {
     blob.get.mockResolvedValue(null);
     const response = await request("blog/none.webp");

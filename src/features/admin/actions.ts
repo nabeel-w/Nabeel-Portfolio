@@ -7,8 +7,10 @@ import type { z } from "zod";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { germanFields, isBlank, isComplete, needed } from "@/features/content/german";
 import { invalidate } from "@/features/content/invalidate";
+import { documentType } from "@/features/media/document";
 import { processImage, UploadError } from "@/features/media/process";
 import { deleteMedia, mediaUrl, writeMedia } from "@/features/media/storage";
+import { CV_PATH } from "@/lib/cv";
 import { brokenDiagram } from "@/lib/diagram";
 import { picturesWithoutAlt, swapPicture } from "@/lib/pictures";
 import { readingMinutes } from "@/lib/reading";
@@ -235,6 +237,41 @@ export async function saveSettings(_previous: ActionState, form: FormData): Prom
   return done("Saved. The site is updated.");
 }
 
+const removeOldCv = async (url: string | null | undefined) => {
+  if (url?.startsWith(CV_PATH)) await deleteMedia(url.slice("/media/".length)).catch((error) => console.error("Old CV not removed", error));
+};
+
+export async function uploadCv(form: FormData): Promise<{ url: string } | { error: string }> {
+  const { db } = await requireAdmin();
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose a file first." };
+  try {
+    const data = Buffer.from(await file.arrayBuffer());
+    const type = documentType(data);
+    const site = await db.siteSettings.findUnique({ where: { id: "site" }, select: { name: true, cvUrl: true } });
+    if (!site) return { error: "Save your settings once before you add a CV." };
+    // The name is what people see in their downloads
+    const key = `cv/${slugify(site.name) || "my"}-cv-${randomBytes(4).toString("hex")}.${type}`;
+    await writeMedia(key, data);
+    await db.siteSettings.update({ where: { id: "site" }, data: { cvUrl: mediaUrl(key) } });
+    invalidate.site();
+    await removeOldCv(site.cvUrl);
+    refresh();
+    return { url: mediaUrl(key) };
+  } catch (error) {
+    return uploadProblem(error);
+  }
+}
+
+export async function removeCv(): Promise<void> {
+  const { db } = await requireAdmin();
+  const site = await db.siteSettings.findUnique({ where: { id: "site" }, select: { cvUrl: true } });
+  await db.siteSettings.updateMany({ where: { id: "site" }, data: { cvUrl: null } });
+  invalidate.site();
+  await removeOldCv(site?.cvUrl);
+  refresh();
+}
+
 export type LibraryImage = {
   id: string;
   url: string;
@@ -275,7 +312,7 @@ async function store(form: FormData) {
 }
 
 /** What went wrong, in words for the person uploading. */
-function uploadProblem(error: unknown): UploadResult {
+function uploadProblem(error: unknown): { error: string } {
   if (error instanceof UploadError) return { error: error.message };
   console.error("Upload failed", error);
   return { error: "The upload didn't go through. Try again in a moment." };

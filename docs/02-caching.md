@@ -22,6 +22,7 @@ Projects, journey and site details stay cached until they change. Posts are also
 | What                  | How long                                | Why it is safe                         |
 | --------------------- | --------------------------------------- | -------------------------------------- |
 | `/media/...`          | A year, never rechecked                 | A changed picture gets a new address   |
+| `/media/cv/...`       | Five minutes                            | A removed CV has to disappear          |
 | Fonts and scripts     | A year, never rechecked                 | Next.js puts a fingerprint in the name |
 | `/art/...`            | A day, then refreshed in the background | Same name after a change               |
 | `/og/...`             | A day at the edge                       | Titles can change                      |

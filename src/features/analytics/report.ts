@@ -47,7 +47,7 @@ export async function getReport(db: PrismaClient, days: number, now: Date) {
     db.$queryRaw<Row[]>`
       SELECT coalesce("device", 'Unknown') AS key, count(DISTINCT "visitorHash")::int AS count FROM "AnalyticsEvent" WHERE "createdAt" >= ${from} GROUP BY 1 ORDER BY 2 DESC, 1`,
     db.$queryRaw<Row[]>`
-      SELECT "label" AS key, count(*)::int AS count FROM "AnalyticsEvent" WHERE "type" IN ('REPO_CLICK', 'DEMO_CLICK', 'OUTBOUND_CLICK') AND "label" IS NOT NULL AND "createdAt" >= ${from} GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10`,
+      SELECT "label" AS key, count(*)::int AS count FROM "AnalyticsEvent" WHERE "type" IN ('REPO_CLICK', 'DEMO_CLICK', 'OUTBOUND_CLICK', 'CV_DOWNLOAD') AND "label" IS NOT NULL AND "createdAt" >= ${from} GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10`,
     db.$queryRaw<Row[]>`
       SELECT "path" AS key, count(DISTINCT "visitorHash")::int AS count FROM "AnalyticsEvent" WHERE "type" = 'POST_READ' AND "value" = 100 AND "createdAt" >= ${from} GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10`,
     db.analyticsDaily.aggregate({ _sum: { pageviews: true }, where: { day: { lt: utcDay(now) } } }),
