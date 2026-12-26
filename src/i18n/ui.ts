@@ -7,6 +7,7 @@ const en = {
     name: "Name",
     email: "Email",
     message: "Message",
+    hints: { name: "Your name", email: "you@example.com", message: "What are you working on?" },
     send: "Send it",
     sending: "Sending…",
     thanks: "Got it, thank you. I'll write back to your email.",
@@ -17,11 +18,6 @@ const en = {
     needEmail: "That doesn't look like an email address",
     needMessage: "Write a little more, so I know what it's about",
     tooLong: "That is too long",
-  },
-  splash: {
-    title: "Loading stage 1",
-    lines: ["Threading the typewriter", "Combing the curls", "Making it rain", "Ready"],
-    skip: "Press anything to skip",
   },
   finder: {
     label: "Search",
@@ -43,6 +39,7 @@ const de: typeof en = {
     name: "Name",
     email: "E-Mail",
     message: "Nachricht",
+    hints: { name: "Dein Name", email: "du@beispiel.de", message: "Woran arbeitest du?" },
     send: "Abschicken",
     sending: "Wird gesendet …",
     thanks: "Angekommen, danke! Ich antworte dir per E-Mail.",
@@ -53,11 +50,6 @@ const de: typeof en = {
     needEmail: "Das sieht nicht nach einer E-Mail-Adresse aus",
     needMessage: "Schreib etwas mehr, damit ich weiß, worum es geht",
     tooLong: "Das ist zu lang",
-  },
-  splash: {
-    title: "Level 1 wird geladen",
-    lines: ["Farbband einspannen", "Locken kämmen", "Regen anstellen", "Fertig"],
-    skip: "Beliebige Taste zum Überspringen",
   },
   finder: {
     label: "Suche",

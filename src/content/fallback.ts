@@ -27,7 +27,7 @@ export const site = {
   name: "Nabeel Wasif",
   role: "Software Engineer",
   location: "Kolkata, India",
-  bio: "Nabeel Wasif is a full-stack software engineer from Kolkata, India. He works at Citizen Techies, building a project management platform for home builders with AI agents alongside the team, and maintains Anonify, an open-source document redaction tool. He is moving to Ilmenau, Germany, for the Research in Computer and Systems Engineering master's at TU Ilmenau.",
+  bio: "I'm a full-stack software engineer from Kolkata, India. I work at Citizen Techies, building a project management platform for home builders with AI agents alongside the team, and I maintain Anonify, an open-source document redaction tool. I'm moving to Ilmenau, Germany, for the Research in Computer and Systems Engineering master's at TU Ilmenau.",
   availability: null as string | null,
   cvUrl: null as string | null,
   socials: [
@@ -60,6 +60,10 @@ const illustration = (name: string, alt: string): SeedImage => ({
   alt,
   still: null,
 });
+const anonifyCover = illustration(
+  "anonify",
+  "Illustration: the low-poly character draws a black bar across a line of a huge glowing document, and green letters fall off it like dust",
+);
 const codeSpaceCover = illustration(
   "code-space",
   "Illustration: the low-poly character plays an arcade cabinet whose screen shows glowing lines of code",
@@ -81,13 +85,23 @@ const oldProjectCover = illustration(
   "old-project",
   "Illustration: the low-poly character lifts an old computer with a green warning sign out of a wooden chest, coffee in hand",
 );
-export const images = [workflow, journey, codeSpaceCover, tapupCover, assessorCover, originalCover, agentCover, oldProjectCover];
+export const images = [
+  workflow,
+  journey,
+  anonifyCover,
+  codeSpaceCover,
+  tapupCover,
+  assessorCover,
+  originalCover,
+  agentCover,
+  oldProjectCover,
+];
 
 export const projects = [
   {
     slug: "anonify",
     title: "Anonify 2.0",
-    cover: workflow as SeedImage | null,
+    cover: anonifyCover as SeedImage | null,
     tagline: "Redaction that actually removes the data",
     summary: "An open-source tool that finds sensitive details in documents, lets a person decide, and removes them for good.",
     role: "Creator and maintainer",
@@ -106,6 +120,8 @@ Drawing a black box over a name does not remove it. The text is often still in t
 AI proposes, the application applies, and only what a person accepted is removed.
 
 You upload a file. Anonify suggests what looks sensitive, you accept or reject each suggestion, and it writes a new document without the parts you accepted. The original is sealed on upload and never changed.
+
+![Anonify in use: suggestions are reviewed and a redacted file is exported](/media/blog/anonify-workflow-anim.webp "1200x534 Upload, review what was proposed, export.")
 
 ## How it works
 
@@ -198,7 +214,7 @@ It has not been certified or independently reviewed, and it is not connected to 
     startedAt: "2024-12-01",
     endedAt: "2025-01-01",
     stage: "SHIPPED" as const,
-    repoUrl: null as string | null,
+    repoUrl: "https://github.com/nabeel-w/TapUp-Next",
     liveUrl: null,
     technologies: ["typescript", "nextjs", "google-cloud", "redis", "postgresql"],
     body: `## The problem

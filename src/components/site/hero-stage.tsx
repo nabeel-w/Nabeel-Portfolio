@@ -10,8 +10,7 @@ export function HeroStage({ children }: { children: ReactNode }) {
     const hero = ref.current;
     const image = hero?.querySelector<HTMLImageElement>("img.hero-figure");
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-    const ready = () => document.dispatchEvent(new Event("hero-ready"));
-    if (!hero || !image || saveData || matchMedia("(prefers-reduced-motion: reduce)").matches) return void ready();
+    if (!hero || !image || saveData || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const controller = new AbortController();
     const start = async () => {
@@ -29,8 +28,6 @@ export function HeroStage({ children }: { children: ReactNode }) {
       } catch (error) {
         console.warn("Hero scene unavailable, keeping the still image.", error);
       }
-      // The splash screen waits for this, whether or not the scene worked
-      ready();
     };
     const idle = "requestIdleCallback" in window ? requestIdleCallback(start, { timeout: 2000 }) : setTimeout(start, 300);
     return () => {

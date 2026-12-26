@@ -36,6 +36,7 @@ export function ContactForm() {
       control: {
         id: `contact-${name}`,
         name,
+        placeholder: text.hints[name],
         defaultValue: state?.values?.[name],
         "aria-invalid": error ? (true as const) : undefined,
         "aria-describedby": error ? `contact-${name}-error` : undefined,

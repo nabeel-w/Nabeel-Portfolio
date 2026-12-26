@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { Markdown } from "@/components/site/markdown";
+import { pill } from "@/components/site/pill";
 import { ReadingPage } from "@/components/site/reading-page";
 import { ShareLinks } from "@/components/site/share-links";
 import { getMovedSlug, getPost, getPosts } from "@/features/content/queries";
@@ -63,34 +64,38 @@ export async function PostView({ slug, locale }: { slug: string; locale: Locale 
       title={post.title}
       lead={post.excerpt}
       locale={locale}
-      path={post.hasGerman ? `/blog/${post.slug}` : "/blog"}
+      here={`/blog/${post.slug}`}
+      path={post.hasGerman ? undefined : "/blog"}
       contents={mainHeadings(post.body)}
       cover={post.cover && !post.body.includes(post.cover.src) ? post.cover : null}
       meta={
-        <div className="mt-8 grid gap-3 text-muted-foreground">
-          <p>
-            <time dateTime={post.publishedAt}>{longDate(post.publishedAt, locale)}</time>, {text.minutes(post.minutes)}
+        <div className="mt-8 grid gap-5">
+          <p className="flex flex-wrap gap-x-7 gap-y-3 text-muted-foreground">
+            <span>
+              <time dateTime={post.publishedAt}>{longDate(post.publishedAt, locale)}</time>, {text.minutes(post.minutes)}
+            </span>
+            {parts.length > 1 && (
+              <a className="text-link" href="#series">
+                {text.part(part, parts.length)}
+                <span className="sr-only">
+                  : <span lang="en">{post.series?.title}</span>
+                </span>
+              </a>
+            )}
             {post.project && (
-              <>
-                , {text.about}{" "}
+              <span>
+                {text.about}{" "}
                 <ItemLink className="text-link" locale={locale} lang={post.project.lang} path={`/work/${post.project.slug}`}>
                   {post.project.title}
                 </ItemLink>
-              </>
+              </span>
             )}
           </p>
-          {parts.length > 1 && (
-            <p>
-              <a className="text-link" href="#series">
-                {text.part(part, parts.length)}: <span lang="en">{post.series?.title}</span>
-              </a>
-            </p>
-          )}
           {post.topics.length > 0 && (
-            <ul aria-label={text.topics} className="flex flex-wrap gap-x-6 gap-y-3">
+            <ul aria-label={text.topics} className="flex flex-wrap gap-2">
               {post.topics.map((topic) => (
                 <li key={topic.slug}>
-                  <Link className="text-link" href={`${localPath(locale, "/blog")}?topic=${topic.slug}`}>
+                  <Link className={pill} href={`${localPath(locale, "/blog")}?topic=${topic.slug}`}>
                     {topic.name}
                   </Link>
                 </li>

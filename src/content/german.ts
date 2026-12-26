@@ -8,7 +8,7 @@ export const site: SiteGerman = {
   role: "Softwareentwickler",
   location: "Kalkutta, Indien",
   availability: "",
-  bio: "Nabeel Wasif ist Full-Stack-Entwickler aus Kalkutta in Indien. Er arbeitet bei Citizen Techies an einer Projektmanagement-Plattform für Bauunternehmen, bei der KI-Agenten das Team unterstützen, und betreut Anonify, ein quelloffenes Werkzeug zum Schwärzen von Dokumenten. Für den Masterstudiengang Research in Computer and Systems Engineering an der TU Ilmenau zieht er nach Ilmenau.",
+  bio: "Ich bin Full-Stack-Entwickler aus Kalkutta in Indien. Ich arbeite bei Citizen Techies an einer Projektmanagement-Plattform für Bauunternehmen, bei der KI-Agenten das Team unterstützen, und betreue Anonify, ein quelloffenes Werkzeug zum Schwärzen von Dokumenten. Für den Masterstudiengang Research in Computer and Systems Engineering an der TU Ilmenau ziehe ich nach Ilmenau.",
 };
 
 /** By English title and organisation, because stages have no address of their own. */
@@ -24,6 +24,8 @@ export const stages: Record<string, StageGerman> = {
 export const imageAlts: Record<string, string> = {
   "blog/anonify-workflow-anim.webp": "Anonify im Einsatz: Vorschläge werden geprüft und eine geschwärzte Datei wird exportiert",
   "blog/anonify-journey.webp": "Schaubild einer Datei auf ihrem Weg durch Anonify, vom Hochladen bis zum geprüften Download",
+  "covers/anonify.webp":
+    "Illustration: Die Low-Poly-Figur zieht einen schwarzen Balken über eine Zeile eines riesigen leuchtenden Dokuments, und grüne Buchstaben rieseln herab",
   "covers/code-space.webp": "Illustration: Die Low-Poly-Figur spielt an einem Arcade-Automaten, auf dessen Bildschirm Codezeilen leuchten",
   "covers/tapup.webp": "Illustration: Dateien fliegen von der Low-Poly-Figur in einen gelben Ordner, jede mit einem grünen Etikett",
   "covers/assessor-agent.webp":
@@ -52,6 +54,8 @@ Ein schwarzer Balken über einem Namen entfernt ihn nicht. Oft steckt der Text n
 Die KI schlägt vor, die Anwendung führt aus, und entfernt wird nur, was ein Mensch bestätigt hat.
 
 Du lädst eine Datei hoch. Anonify schlägt vor, was sensibel aussieht, du nimmst jeden Vorschlag an oder lehnst ihn ab, und am Ende entsteht ein neues Dokument ohne die bestätigten Stellen. Das Original wird beim Hochladen versiegelt und nie verändert.
+
+![Anonify im Einsatz: Vorschläge werden geprüft und eine geschwärzte Datei wird exportiert](/media/blog/anonify-workflow-anim.webp "1200x534 Hochladen, Vorschläge prüfen, exportieren.")
 
 ## So funktioniert es
 

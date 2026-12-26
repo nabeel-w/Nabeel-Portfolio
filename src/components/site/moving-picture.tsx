@@ -1,5 +1,6 @@
 "use client";
 
+import { Pause, Play } from "lucide-react";
 import { type CSSProperties, useState, useSyncExternalStore } from "react";
 import { useUi } from "@/i18n/provider";
 
@@ -10,10 +11,19 @@ const subscribe = (changed: () => void) => {
   return () => media.removeEventListener("change", changed);
 };
 
-type Props = { src: string; still: string; alt: string; width: number; height: number; style?: CSSProperties; className?: string };
+type Props = {
+  src: string;
+  still: string;
+  alt: string;
+  width: number;
+  height: number;
+  style?: CSSProperties;
+  className?: string;
+  loading?: "eager";
+};
 
 /** An animated WebP anyone can stop. It starts as a still for people who prefer reduced motion, who can still press play. */
-export function MovingPicture({ src, still, alt, style, ...rest }: Props) {
+export function MovingPicture({ src, still, alt, style, loading, ...rest }: Props) {
   const calm = useSyncExternalStore(
     subscribe,
     () => matchMedia(query).matches,
@@ -28,15 +38,19 @@ export function MovingPicture({ src, still, alt, style, ...rest }: Props) {
         {/* Before anyone chooses, and before JavaScript arrives, the browser follows the system setting */}
         {choice === null && <source media={query} srcSet={still} />}
         {/* A plain img: next/image would drop the animation */}
-        <img src={choice === false ? still : src} alt={alt} loading="lazy" {...rest} />
+        <img src={choice === false ? still : src} alt={alt} loading={loading ?? "lazy"} {...rest} />
       </picture>
       <button
         type="button"
         onClick={() => setChoice(!playing)}
-        className="absolute right-2 bottom-2 min-h-11 cursor-pointer rounded-md bg-ink px-4 text-base text-paper underline-offset-4 hover:underline"
+        className="group/play absolute right-0 bottom-0 z-10 grid size-11 cursor-pointer place-items-center text-paper"
       >
-        {playing ? picture.pause : picture.play}
-        <span className="sr-only">: {alt}</span>
+        <span className="grid size-7 place-items-center rounded-md bg-ink/75 group-hover/play:bg-ink">
+          {playing ? <Pause aria-hidden="true" className="size-4" /> : <Play aria-hidden="true" className="size-4" />}
+        </span>
+        <span className="sr-only">
+          {playing ? picture.pause : picture.play}: {alt}
+        </span>
       </button>
     </div>
   );

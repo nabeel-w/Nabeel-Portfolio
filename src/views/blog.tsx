@@ -19,7 +19,7 @@ export async function BlogView({ locale }: { locale: Locale }) {
   const text = pages[locale].blog;
   const posts = await getPosts(locale);
   return (
-    <ReadingPage title={text.title} lead={text.description} locale={locale} path="/blog">
+    <ReadingPage title={text.title} lead={text.description} locale={locale} here="/blog">
       <PostFinder
         posts={posts.map((post) => ({
           slug: post.slug,
@@ -33,7 +33,12 @@ export async function BlogView({ locale }: { locale: Locale }) {
               </p>
               <div>
                 <h2 className="text-heading">
-                  <ItemLink className="decode hover:underline" locale={locale} lang={post.lang} path={`/blog/${post.slug}`}>
+                  <ItemLink
+                    className="decode hover:text-accent-ink hover:underline"
+                    locale={locale}
+                    lang={post.lang}
+                    path={`/blog/${post.slug}`}
+                  >
                     {post.title}
                   </ItemLink>
                 </h2>

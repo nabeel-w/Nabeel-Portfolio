@@ -1,4 +1,5 @@
 import { getPosts, getProjects, getSite, getStages } from "@/features/content/queries";
+import { pages } from "@/i18n/pages";
 import { siteUrl } from "@/lib/site-url";
 
 /** Plain facts for AI assistants, generated from the same content as the pages. */
@@ -6,7 +7,7 @@ export async function GET() {
   const [site, projects, posts, stages] = await Promise.all([getSite(), getProjects(), getPosts(), getStages()]);
   const text = `# ${site.name}
 
-> ${site.bio}
+> ${pages.en.siteDescription}
 ${site.availability ? `\n${site.availability}\n` : ""}
 Everything in one file: ${siteUrl("/llms-full.txt")}
 German version of the site: ${siteUrl("/de")}
