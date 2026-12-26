@@ -17,6 +17,10 @@ export const technologies: SeedTech[] = [
   { name: "spaCy", slug: "spacy", group: "AI" },
   { name: "Docker", slug: "docker", group: "INFRA" },
   { name: "Google Cloud", slug: "google-cloud", group: "INFRA" },
+  { name: "MongoDB", slug: "mongodb", group: "DATA" },
+  { name: "Redis", slug: "redis", group: "DATA" },
+  { name: "SQLite", slug: "sqlite", group: "DATA" },
+  { name: "Bun", slug: "bun", group: "BACKEND" },
 ];
 
 export const site = {
@@ -48,7 +52,35 @@ const journey: SeedImage = {
   alt: "Diagram of a file moving through Anonify, from upload to verified download",
   still: null,
 };
-export const images = [workflow, journey];
+const illustration = (name: string, alt: string): SeedImage => ({
+  key: `covers/${name}.webp`,
+  width: 1536,
+  height: 1024,
+  alt,
+  still: null,
+});
+const codeSpaceCover = illustration(
+  "code-space",
+  "Illustration: the low-poly character plays an arcade cabinet whose screen shows glowing lines of code",
+);
+const tapupCover = illustration("tapup", "Illustration: files fly from the low-poly character into an amber folder, each with a green tag");
+const assessorCover = illustration(
+  "assessor-agent",
+  "Illustration: the low-poly character checks a list with a magnifying glass, beside a safe with the Assessor Agent icon",
+);
+const originalCover = illustration(
+  "anonify-original",
+  "Illustration: the first Anonify logo, a hooded shield, stands on a plinth like a museum piece while the low-poly character looks back at it",
+);
+const agentCover = illustration(
+  "agent-asks",
+  "Illustration: a small robot holds up a document with one green line, and the low-poly character reaches for a green button",
+);
+const oldProjectCover = illustration(
+  "old-project",
+  "Illustration: the low-poly character lifts an old computer with a green warning sign out of a wooden chest, coffee in hand",
+);
+export const images = [workflow, journey, codeSpaceCover, tapupCover, assessorCover, originalCover, agentCover, oldProjectCover];
 
 export const projects = [
   {
@@ -107,25 +139,126 @@ Before anything can be downloaded, the finished file is reopened and read the wa
 It handles PDF, Word, Excel, PowerPoint, email, whole mailboxes, CSV, plain text, rich text and images. You can bring your own AI provider, including models that run entirely on your machine. It is Apache-2.0 licensed and runs from a published Docker image.`,
   },
   {
+    slug: "assessor-agent",
+    title: "Assessor Agent",
+    cover: assessorCover,
+    tagline: "AI help for evidence that can't leave the building",
+    summary:
+      "A security assessment assistant that runs on your own computer, keeps everything encrypted and leaves every decision to a person.",
+    role: "Main developer",
+    startedAt: "2026-12-01",
+    endedAt: null,
+    stage: "BUILDING" as const,
+    repoUrl: "https://github.com/uprez-net/assessor-agent",
+    liveUrl: null,
+    technologies: ["typescript", "bun", "sqlite", "react", "llm-agents"],
+    body: `## The problem
+
+An IRAP assessor checks whether an organisation meets the Australian government's security controls. That means reading piles of evidence, matching it to hundreds of controls and chasing whatever is missing.
+
+AI could help with the reading. But the evidence is often too sensitive to send to an online service, and an assessor has to be able to explain every decision later.
+
+## The rule it follows
+
+The model proposes. Only the assessor decides, and nothing that hasn't been reviewed is exported.
+
+\`\`\`mermaid
+flowchart LR
+  accTitle: How a piece of evidence becomes a decision
+  A[Evidence, encrypted] --> B[Fixed rules find gaps]
+  B --> C[Local model proposes]
+  C --> D{Is the quote really there?}
+  D -->|no| E[Held back]
+  D -->|yes| F{Assessor decides}
+  F --> G[Signed record]
+\`\`\`
+
+## How it works
+
+- **It stays on your computer.** It works without internet and talks only to the model you choose. By default that model runs on hardware you trust.
+- **Everything is encrypted on disk.** That includes file names and the search index, and there is no switch to turn it off.
+- **Rules come first.** Missing evidence, old documents and broken references are found by ordinary code. The model is only used where something has to be read and understood.
+- **Files are treated as hostile.** Each one is opened in a separate process with no network, and that process is stopped if it takes too long or too much memory.
+- **Every action is recorded.** The log is chained and signed, so a later change shows.
+
+## Where it stands
+
+It is an early version and still changing quickly. It runs in the terminal on Linux, macOS and Windows, and there is an optional desktop app with the same engine. The code is public.
+
+It has not been certified or independently reviewed, and it is not connected to the Australian Signals Directorate, which runs the IRAP program.`,
+  },
+  {
+    slug: "tapup",
+    title: "TapUp",
+    cover: tapupCover,
+    tagline: "Files that tag themselves",
+    summary: "A place to drop your files, where each one gets its own tags so you can find it again by what it is about.",
+    role: "Developer",
+    startedAt: "2024-12-01",
+    endedAt: "2025-01-01",
+    stage: "SHIPPED" as const,
+    repoUrl: null as string | null,
+    liveUrl: null,
+    technologies: ["typescript", "nextjs", "google-cloud", "redis", "postgresql"],
+    body: `## The problem
+
+Files pile up faster than anyone sorts them. A month later you remember what a document was about, but not what you called it.
+
+## The idea
+
+Drop a file in, and TapUp tags it for you. Then you find it by typing either its name or what it is about.
+
+\`\`\`mermaid
+flowchart LR
+  accTitle: The path of a file through TapUp
+  A[Your browser] -->|uploads directly| B[Cloud storage]
+  B -->|sends a message| C[Tagging service]
+  C --> D[Cache]
+  D -->|once a day| E[Database]
+  D --> F[Search by name or tag]
+\`\`\`
+
+## How it works
+
+- **The server never carries the file.** It hands your browser a link that works for 15 minutes, and the upload goes straight to Google Cloud Storage.
+- **Nobody waits for the tags.** When a file lands, the storage sends a message. A separate service picks out the keywords and reports back.
+- **Quick first, safe later.** New details go into a Redis cache, so they show up at once. A daily job copies them to PostgreSQL.
+- **Other programs can use it too.** You can make your own API keys, and there is a [small package on npm](https://www.npmjs.com/package/tapup-wrapper-client) for uploading from code.
+
+## The tricky part
+
+For a day, the newest details exist only in the cache. So the daily job keeps a list of what it has already copied, and nothing is copied twice.`,
+  },
+  {
     slug: "code-space",
     title: "CodeSpace",
-    cover: null,
+    cover: codeSpaceCover,
     tagline: "Write and run code in the browser",
     summary: "An online coding sandbox that runs code people submit, inside a container with every language runtime it needs.",
     role: "Creator",
-    startedAt: null,
-    endedAt: null,
+    startedAt: "2023-07-01",
+    endedAt: "2024-09-01",
     stage: "SHIPPED" as const,
     repoUrl: "https://github.com/nabeel-w/Code-Space",
     liveUrl: null,
-    technologies: ["nodejs", "react", "docker", "google-cloud"],
+    technologies: ["nodejs", "react", "mongodb", "docker", "google-cloud"],
     body: `## The problem
 
-Running code that someone types into a web page needs several language runtimes on the server. That made the first version hard to host anywhere.
+I wanted a page where you can type some code, press a button and see what it does. Behind that page, the server needs a working setup for every language it offers.
 
-## What changed
+## How it works
 
-I packaged the application and its runtimes into one Docker image and deployed it to Google Cloud. The same container runs on my laptop and in the cloud, so there is nothing to install by hand.
+You sign in, pick Python, C, C++, JavaScript or PHP, and run your code. What you ran is saved to your account, so you can come back to it.
+
+Each language takes its own path. Python code goes straight to the interpreter. C and C++ are written to a file, compiled, started and cleaned up again. Whatever the program prints comes back to the page, and so do its errors.
+
+## What changed later
+
+All those languages made the first version hard to host. A year later I packed the application and everything it needs into one Docker image and deployed it to Google Cloud. The same container ran on my laptop and in the cloud, with nothing to install by hand.
+
+## What I would do differently
+
+Every program ran inside the same container, without a time limit. Today I would give each run its own small box that closes after a few seconds.
 
 ## What I learned
 
@@ -134,7 +267,7 @@ Building it taught me how a server starts and controls other processes, and how 
   {
     slug: "anonify-original",
     title: "Anonify, the original",
-    cover: null,
+    cover: originalCover,
     tagline: "The prototype that made version two necessary",
     summary: "A PDF redaction tool built with classic language processing, and the reason Anonify 2.0 exists.",
     role: "Creator, with a team of four",

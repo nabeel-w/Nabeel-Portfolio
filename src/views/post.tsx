@@ -65,6 +65,7 @@ export async function PostView({ slug, locale }: { slug: string; locale: Locale 
       locale={locale}
       path={post.hasGerman ? `/blog/${post.slug}` : "/blog"}
       contents={mainHeadings(post.body)}
+      cover={post.cover && !post.body.includes(post.cover.src) ? post.cover : null}
       meta={
         <div className="mt-8 grid gap-3 text-muted-foreground">
           <p>

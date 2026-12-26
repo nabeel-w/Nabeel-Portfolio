@@ -94,7 +94,7 @@ Every export is still reopened and read the way an attacker would. If a redacted
   },
   {
     slug: "bringing-anonify-back",
-    cover: null,
+    cover: cover("covers/old-project.webp"),
     title: "A Sunday morning, a deployment warning",
     excerpt: "An email about a deprecated Node.js version, and the perfect excuse to resurrect an old project.",
     publishedAt: "2026-09-05T02:08:40Z",

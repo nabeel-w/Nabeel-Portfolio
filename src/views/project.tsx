@@ -45,6 +45,7 @@ export async function ProjectView({ slug, locale }: { slug: string; locale: Loca
     <ReadingPage
       title={project.title}
       lead={project.summary}
+      cover={project.cover && !project.body.includes(project.cover.src) ? project.cover : null}
       locale={locale}
       path={project.hasGerman ? `/work/${project.slug}` : "/"}
       meta={

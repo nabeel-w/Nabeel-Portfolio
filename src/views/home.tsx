@@ -91,7 +91,8 @@ export async function HomeView({ locale }: { locale: Locale }) {
             )}
             <ul className="mt-20 grid gap-x-14 gap-y-12 md:grid-cols-2">
               {others.map((project) => (
-                <li key={project.slug} className="border-t pt-6">
+                <li key={project.slug}>
+                  {project.cover && <CoverImage cover={project.cover} sizes="(min-width: 768px) 36rem, 92vw" className="mb-6 rounded-sm" />}
                   <h3 className="text-2xl">
                     <ItemLink className="decode hover:underline" locale={locale} lang={project.lang} path={`/work/${project.slug}`}>
                       {project.title}
