@@ -33,6 +33,7 @@ export const site = {
   socials: [
     { label: "GitHub", url: "https://github.com/nabeel-w" },
     { label: "LinkedIn", url: "https://www.linkedin.com/in/nabeelwasif" },
+    { label: "X", url: "https://x.com/wasif95026" },
   ],
 };
 
