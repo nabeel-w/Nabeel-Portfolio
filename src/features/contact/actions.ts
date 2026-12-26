@@ -9,6 +9,7 @@ import { getDb } from "@/lib/db";
 import { allow } from "@/lib/rate-limit";
 import { senderHash } from "@/lib/visitor";
 import { type ContactState, contactSchema } from "./schema";
+import { SPAM, spamReasons } from "./spam";
 
 /** Public: anyone can call this. */
 export async function sendMessage(_previous: ContactState, form: FormData): Promise<ContactState> {
@@ -32,7 +33,17 @@ export async function sendMessage(_previous: ContactState, form: FormData): Prom
   try {
     const requestHeaders = await headers();
     if (!(await allow(db, `contact|${senderHash(requestHeaders)}`, 5, 3600))) return { ok: false, message: text.tooMany, values };
-    await db.contactSubmission.create({ data: parsed.data });
+    const { email, message } = parsed.data;
+    const lately = new Date(Date.now() - 30 * 86_400_000);
+    const twin = await db.contactSubmission.findFirst({
+      where: { message, email: { not: email }, createdAt: { gte: lately } },
+      select: { id: true },
+    });
+    const typed = Number.parseFloat(String(form.get("seconds") ?? ""));
+    const reasons = spamReasons({ ...parsed.data, seconds: Number.isFinite(typed) ? typed : null, seenBefore: Boolean(twin) });
+    await db.contactSubmission.create({ data: { ...parsed.data, source: reasons && `${SPAM}${reasons.join(", ")}`.slice(0, 300) } });
+    // Set aside, not thrown away: the owner can still find it. A script learns nothing from the answer, and gets no email
+    if (reasons) return thanks;
     await recordEvent(db, requestHeaders, { type: "CONTACT_SUBMIT", path: "/" });
     // Nobody waits for the mail server
     after(() => mailEnquiry(db, parsed.data, locale));

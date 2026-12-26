@@ -1,5 +1,6 @@
 import "server-only";
 import type { PrismaClient } from "@/generated/prisma/client";
+import { SPAM } from "@/features/contact/spam";
 import type { LibraryImage } from "./actions";
 
 /** Newest first. The picker and the library page both use it. */
@@ -53,3 +54,6 @@ export function postState(post: { status: string; publishedAt: Date | null }, no
   if (post.status !== "PUBLISHED") return "Draft";
   return post.publishedAt && post.publishedAt > now ? "Scheduled" : "Published";
 }
+
+/** `source` is empty for normal messages, and a plain NOT would skip those. */
+export const notSpam = [{ source: null }, { source: { not: { startsWith: SPAM } } }];

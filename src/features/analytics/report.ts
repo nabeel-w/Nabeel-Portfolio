@@ -1,4 +1,5 @@
 import "server-only";
+import { SPAM, SPAM_DAYS } from "@/features/contact/spam";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { HOME_TIME_ZONE } from "@/lib/dates";
 
@@ -21,6 +22,9 @@ export async function rollUp(db: PrismaClient, now: Date) {
       ON CONFLICT ("day", "path") DO UPDATE SET "pageviews" = EXCLUDED."pageviews", "visitors" = EXCLUDED."visitors"`,
     db.analyticsEvent.deleteMany({ where: { createdAt: { lt: oldest } } }),
     db.analyticsDailyDim.deleteMany({ where: { dim: "error", day: { lt: oldest } } }),
+    db.contactSubmission.deleteMany({
+      where: { source: { startsWith: SPAM }, createdAt: { lt: new Date(now.getTime() - SPAM_DAYS * DAY) } },
+    }),
     db.rateLimit.deleteMany({ where: { lastRequest: { lt: BigInt(now.getTime() - DAY) } } }),
   ]);
   return { days, removed: removed.count };
