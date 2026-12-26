@@ -4,7 +4,7 @@ import { recordEvent } from "@/features/analytics/record";
 import { getDb } from "@/lib/db";
 
 const hit = z.object({
-  type: z.enum(["PAGEVIEW", "POST_READ", "REPO_CLICK", "DEMO_CLICK", "OUTBOUND_CLICK"]),
+  type: z.enum(["PAGEVIEW", "POST_READ", "REPO_CLICK", "DEMO_CLICK", "OUTBOUND_CLICK", "CV_DOWNLOAD"]),
   path: z
     .string()
     .max(200)

@@ -100,7 +100,8 @@ export const settingsSchema = z.object({
   role: required(80, "Your job title can't be empty"),
   location: text(80),
   bio: text(1000),
-  cvUrl: link,
+  /** Missing when a file is uploaded, which is changed by its own buttons */
+  cvUrl: link.unwrap().optional(),
   socials: z
     .array(
       z.object({

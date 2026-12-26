@@ -40,7 +40,7 @@ function English() {
       </ul>
       <p>
         The code changes every day, so I can&rsquo;t follow anyone from one day to the next. Your address itself is not saved. I also count
-        links you follow to other sites and posts read to the end.
+        links you follow to other sites, posts read to the end and how often my CV is opened.
       </p>
       <p>
         Single visits are deleted after 90 days. After that only daily totals are left. If your browser sends a &ldquo;Do Not Track&rdquo;
@@ -87,7 +87,8 @@ function German() {
       </ul>
       <p>
         Der Code ändert sich jeden Tag, ich kann also niemanden von einem Tag zum nächsten verfolgen. Deine Adresse selbst wird nicht
-        gespeichert. Außerdem zähle ich, welchen Links zu anderen Websites du folgst und welche Beiträge bis zum Ende gelesen werden.
+        gespeichert. Außerdem zähle ich, welchen Links zu anderen Websites du folgst, welche Beiträge bis zum Ende gelesen werden und wie
+        oft mein Lebenslauf geöffnet wird.
       </p>
       <p>
         Einzelne Besuche werden nach 90 Tagen gelöscht. Danach bleiben nur Tagessummen übrig. Sendet dein Browser ein Signal wie „Do Not

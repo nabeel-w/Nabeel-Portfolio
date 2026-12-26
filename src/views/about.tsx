@@ -6,6 +6,7 @@ import { JsonLd, profileGraph } from "@/features/seo/json-ld";
 import { shareMetadata } from "@/features/seo/share";
 import { type Locale, localPath } from "@/i18n/locale";
 import { pages } from "@/i18n/pages";
+import { cvFormat } from "@/lib/cv";
 import { ItemLink } from "./item-link";
 
 export function aboutMetadata(locale: Locale): Metadata {
@@ -98,6 +99,7 @@ export async function AboutView({ locale }: { locale: Locale }) {
           <p>
             <a href={site.cvUrl} rel="noopener">
               {text.cv}
+              {cvFormat(site.cvUrl) && ` (${cvFormat(site.cvUrl)})`}
             </a>
           </p>
         )}

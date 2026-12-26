@@ -1,17 +1,17 @@
 "use client";
 
 import { ImageUp } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { LibraryImage } from "@/features/admin/actions";
 import { cn } from "@/lib/utils";
+import { FileButton } from "./file-button";
 import { ImageSearch } from "./image-search";
 import { sendImage } from "./upload";
 
 type UploadProps = { onDone?: (image: LibraryImage) => void; multiple?: boolean; replaces?: string };
 
 export function UploadButton({ onDone, multiple, replaces }: UploadProps) {
-  const id = useId();
   const [status, setStatus] = useState("");
   async function upload(files: File[]) {
     const problems: string[] = [];
@@ -24,27 +24,15 @@ export function UploadButton({ onDone, multiple, replaces }: UploadProps) {
     setStatus(problems.join(" ") || (!files.length ? "" : replaces ? "Replaced." : "Uploaded."));
   }
   return (
-    <div className="flex flex-wrap items-center gap-4">
-      <label
-        htmlFor={id}
-        className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-md bg-primary px-5 text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-offset-4 has-focus-visible:outline-ring"
-      >
-        <ImageUp className="size-5" aria-hidden="true" />
-        {replaces ? "Choose the new file" : multiple ? "Upload images" : "Upload an image"}
-        <input
-          id={id}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
-          multiple={multiple}
-          className="sr-only"
-          onChange={(event) => {
-            const input = event.currentTarget;
-            void upload([...(input.files ?? [])]).finally(() => (input.value = ""));
-          }}
-        />
-      </label>
-      <p role="status">{status}</p>
-    </div>
+    <FileButton
+      accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+      multiple={multiple}
+      icon={ImageUp}
+      status={status}
+      onFiles={upload}
+    >
+      {replaces ? "Choose the new file" : multiple ? "Upload images" : "Upload an image"}
+    </FileButton>
   );
 }
 

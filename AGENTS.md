@@ -22,6 +22,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Prisma stays on 7.x until Better Auth supports 8. After a migration run `pnpm db:generate`.
 - Media goes through `src/features/media/storage.ts` and is served by `/media/[...key]`. The Blob store is private: never expose its URLs. Keys are immutable, so changed content needs a new key.
 - Two themes: dark by default, `.room` for pages people read. Use the colour tokens in `globals.css`, not raw values.
+- The uploaded CV lives under `/media/cv/` (`src/lib/cv.ts`) and is cached for minutes, not a year, so a removed one is gone. Its type is read from the content (`features/media/document.ts`).
 - No video. Animated WebP is named `*-anim.webp` with a `*-still.webp` beside it for reduced motion.
 - `tmp/` holds the owner's photos and must never be committed.
 - Every admin page and every export of `features/admin/actions.ts` starts with `requireAdmin()`. `proxy.ts` is only a shortcut. The access test fails if an action forgets.
