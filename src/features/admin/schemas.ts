@@ -102,12 +102,23 @@ export const milestoneSchema = z
   })
   .refine(endsAfterStart, endError);
 
+/** The texts of a project that its older versions keep. */
+export const projectTexts = z.object({
+  title: z.string(),
+  tagline: z.string().nullable(),
+  summary: z.string().nullable(),
+  role: z.string().nullable(),
+  body: z.string().nullable(),
+  german: projectGerman.nullable().catch(null),
+});
+
 export const settingsSchema = z.object({
   german: siteGerman.optional(),
   name: required(80, "Your name can't be empty"),
   role: required(80, "Your job title can't be empty"),
   location: text(80),
   bio: text(1000),
+  availability: text(200),
   /** Missing when a file is uploaded, which is changed by its own buttons */
   cvUrl: link.unwrap().optional(),
   socials: z

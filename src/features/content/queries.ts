@@ -20,6 +20,8 @@ export type Site = {
   role: string;
   location: string | null;
   bio: string;
+  /** What work the owner is open to, when they want to say so */
+  availability: string | null;
   cvUrl: string | null;
   socials: { label: string; url: string }[];
 };
@@ -132,6 +134,7 @@ export async function getSite(locale: Locale = "en"): Promise<Site> {
         role: row.role,
         location: row.location,
         bio: row.bio ?? fallback.site.bio,
+        availability: row.availability,
         cvUrl: row.cvUrl,
         socials: socials.safeParse(row.socials).data ?? fallback.site.socials,
       }

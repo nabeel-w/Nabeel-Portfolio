@@ -24,6 +24,7 @@ export const site = {
   role: "Software Engineer",
   location: "Kolkata, India",
   bio: "Nabeel Wasif is a full-stack software engineer from Kolkata, India. He works at Citizen Techies, building a project management platform for home builders with AI agents alongside the team, and maintains Anonify, an open-source document redaction tool. He is moving to Ilmenau, Germany, for the Research in Computer and Systems Engineering master's at TU Ilmenau.",
+  availability: null as string | null,
   cvUrl: null as string | null,
   socials: [
     { label: "GitHub", url: "https://github.com/nabeel-w" },

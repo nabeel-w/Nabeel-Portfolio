@@ -14,6 +14,7 @@ export const SAVED = [
   "ProjectMedia",
   "ProjectTag",
   "ProjectTechnology",
+  "ProjectRevision",
   "Post",
   "PostTag",
   "PostRevision",

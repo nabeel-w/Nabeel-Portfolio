@@ -21,7 +21,7 @@ import { readingMinutes } from "@/lib/reading";
 import { requireAdmin } from "@/lib/session";
 import { slugify } from "@/lib/slug";
 import { findUses, holders } from "./library";
-import { type ActionState, milestoneSchema, postSchema, projectSchema, settingsSchema } from "./schemas";
+import { type ActionState, milestoneSchema, postSchema, projectSchema, projectTexts, settingsSchema } from "./schemas";
 
 // Every action below is a public endpoint. Each one must start with requireAdmin().
 
@@ -58,7 +58,7 @@ function nextSlug(wanted: string, title: string, current: { slug: string; previo
   return { slug, previousSlugs: [...new Set(moved)].filter((s) => s !== slug) };
 }
 
-/** Names with their addresses. "Next.js" and "next js" are the same thing. */
+/** Names with their addresses. "Next.js" and "next js" are the same thing, and the last spelling saved is the one shown everywhere. */
 const bySlug = (names: string[]) => [
   ...new Map(names.map((name) => [slugify(name), { name, slug: slugify(name) }])).values().filter((item) => item.slug),
 ];
@@ -134,12 +134,12 @@ export async function savePost(_previous: ActionState, form: FormData): Promise<
       : {};
   const saved = await db.$transaction(async (tx) => {
     const key = series && { slug: slugify(series) };
-    const seriesId = key ? (await tx.series.upsert({ where: key, update: {}, create: { ...key, title: series } })).id : null;
+    const seriesId = key ? (await tx.series.upsert({ where: key, update: { title: series }, create: { ...key, title: series } })).id : null;
     const all = { ...data, ...revision, seriesId, seriesOrder: seriesId ? seriesOrder : null };
     const post = id ? await tx.post.update({ where: { id }, data: all }) : await tx.post.create({ data: all });
     await tx.postTag.deleteMany({ where: { postId: post.id } });
     for (const [order, tag] of bySlug(topics).entries()) {
-      const row = await tx.tag.upsert({ where: { slug: tag.slug }, update: {}, create: tag });
+      const row = await tx.tag.upsert({ where: { slug: tag.slug }, update: { name: tag.name }, create: tag });
       await tx.postTag.create({ data: { postId: post.id, tagId: row.id, order } });
     }
     // A corrected name shouldn't leave the old one behind
@@ -168,8 +168,11 @@ export async function deletePost(form: FormData): Promise<void> {
   redirect("/admin/posts");
 }
 
+/** How many older versions of a project are kept. */
+const VERSIONS = 20;
+
 export async function saveProject(_previous: ActionState, form: FormData): Promise<ActionState> {
-  const { db } = await requireAdmin();
+  const { db, user } = await requireAdmin();
   const parsed = projectSchema.safeParse(values(form));
   if (!parsed.success) return invalid(parsed.error);
   const { id, version, intent, slug: wanted, technologies, german, ...fields } = parsed.data;
@@ -196,10 +199,25 @@ export async function saveProject(_previous: ActionState, form: FormData): Promi
   };
   const saved = await db.$transaction(async (tx) => {
     const project = id ? await tx.project.update({ where: { id }, data }) : await tx.project.create({ data });
+    const before = current && projectTexts.parse(current);
+    if (before && JSON.stringify(before) !== JSON.stringify(projectTexts.parse(project))) {
+      await tx.projectRevision.create({ data: { projectId: project.id, snapshot: before, authorId: user.id } });
+      const old = await tx.projectRevision.findMany({
+        where: { projectId: project.id },
+        orderBy: { createdAt: "desc" },
+        skip: VERSIONS,
+        select: { id: true },
+      });
+      if (old.length) await tx.projectRevision.deleteMany({ where: { id: { in: old.map((r) => r.id) } } });
+    }
     await tx.projectTechnology.deleteMany({ where: { projectId: project.id } });
     for (const [order, tech] of bySlug(technologies).entries()) {
       // The group is not shown on the site yet, so new ones start in BACKEND
-      const row = await tx.technology.upsert({ where: { slug: tech.slug }, update: {}, create: { ...tech, group: "BACKEND" } });
+      const row = await tx.technology.upsert({
+        where: { slug: tech.slug },
+        update: { name: tech.name },
+        create: { ...tech, group: "BACKEND" },
+      });
       await tx.projectTechnology.create({ data: { projectId: project.id, technologyId: row.id, order } });
     }
     return project;
@@ -365,9 +383,14 @@ export async function replaceImage(form: FormData): Promise<UploadResult> {
   try {
     const data = await store(form);
     const swap = <T extends string | null>(text: T) => (text === null ? text : swapPicture(text, from, data)) as T;
-    const swapGerman = (german: Prisma.JsonValue) =>
-      german && typeof german === "object" && !Array.isArray(german)
-        ? Object.fromEntries(Object.entries(german).map(([key, value]) => [key, typeof value === "string" ? swap(value) : value]))
+    const swapTexts = (texts: Prisma.JsonValue): Prisma.InputJsonObject | undefined =>
+      texts && typeof texts === "object" && !Array.isArray(texts)
+        ? Object.fromEntries(
+            Object.entries(texts).map(([key, value]) => [
+              key,
+              typeof value === "string" ? swap(value) : (swapTexts(value ?? null) ?? value ?? null),
+            ]),
+          )
         : undefined;
     const slugs = await db.$transaction(
       async (tx) => {
@@ -375,6 +398,7 @@ export async function replaceImage(form: FormData): Promise<UploadResult> {
         const posts = (await tx.post.findMany({ select: holders.post })).filter((p) => p.coverId === old.id || uses(p));
         const projects = (await tx.project.findMany({ select: holders.project })).filter((p) => p.coverId === old.id || uses(p));
         const versions = await tx.postRevision.findMany({ where: { body: { contains: from } }, select: { id: true, body: true } });
+        const projectVersions = (await tx.projectRevision.findMany({ select: { id: true, snapshot: true } })).filter(uses);
         await tx.asset.update({ where: { id: old.id }, data });
         for (const { id, body, publishedBody, german, publishedGerman } of posts.filter(uses))
           await tx.post.update({
@@ -382,13 +406,15 @@ export async function replaceImage(form: FormData): Promise<UploadResult> {
             data: {
               body: swap(body),
               publishedBody: swap(publishedBody),
-              german: swapGerman(german),
-              publishedGerman: swapGerman(publishedGerman),
+              german: swapTexts(german),
+              publishedGerman: swapTexts(publishedGerman),
             },
           });
         for (const { id, body, german } of projects.filter(uses))
-          await tx.project.update({ where: { id }, data: { body: swap(body), german: swapGerman(german) } });
+          await tx.project.update({ where: { id }, data: { body: swap(body), german: swapTexts(german) } });
         for (const { id, body } of versions) await tx.postRevision.update({ where: { id }, data: { body: swap(body) } });
+        for (const { id, snapshot } of projectVersions)
+          await tx.projectRevision.update({ where: { id }, data: { snapshot: swapTexts(snapshot) } });
         return { posts: posts.map((p) => p.slug), projects: projects.map((p) => p.slug) };
       },
       { timeout: 20_000 },

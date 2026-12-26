@@ -7,7 +7,7 @@ export async function GET() {
   const page = (title: string, path: string, about: string, body: string) =>
     `# ${title}\n\nSource: ${siteUrl(path)}\n\n> ${about}\n\n${body}`;
   const text = [
-    `# ${site.name}\n\n${site.bio}`,
+    [`# ${site.name}`, site.bio, site.availability].filter(Boolean).join("\n\n"),
     ...projects.map((p) => page(p.title, `/work/${p.slug}`, p.summary, p.body)),
     ...posts.map((p) => page(p.title, `/blog/${p.slug}`, `${p.publishedAt.slice(0, 10)}. ${p.excerpt}`, p.body)),
   ].join("\n\n---\n\n");

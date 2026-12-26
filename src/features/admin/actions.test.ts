@@ -159,6 +159,33 @@ describe("savePost", () => {
   });
 });
 
+describe("saveProject", () => {
+  it("keeps the texts it replaces, and only when they change", async () => {
+    const updatedAt = new Date("2026-12-01T00:00:00Z");
+    const texts = { title: "Old", tagline: "Line", summary: "Sum", role: "Dev", body: "Old text", german: null };
+    const current = { id: "w1", slug: "work", previousSlugs: [], publishedAt: null, updatedAt, status: "DRAFT", ...texts };
+    const projectRevision = { create: vi.fn(), deleteMany: vi.fn(), findMany: vi.fn().mockResolvedValue([{ id: "oldest" }]) };
+    const tables = {
+      project: {
+        findUnique: vi.fn().mockResolvedValue(current),
+        findFirst: vi.fn().mockResolvedValue(null),
+        update: vi.fn(async ({ data }) => ({ ...current, ...data, german: null })),
+      },
+      projectTechnology: { deleteMany: vi.fn(), create: vi.fn() },
+      projectRevision,
+    };
+    const db = { ...tables, $transaction: (run: (tx: unknown) => unknown) => run(tables) };
+    requireAdmin.mockResolvedValue({ db, user: { id: "u1" } });
+    const same = { id: "w1", version: updatedAt.toISOString(), intent: "save", slug: "work", stage: "LIVE", order: "0" };
+    const fields = { title: "Old", tagline: "Line", summary: "Sum", role: "Dev", body: "Old text" };
+    expect((await actions.saveProject(null, form({ ...same, ...fields })))?.ok).toBe(true);
+    expect(projectRevision.create).not.toHaveBeenCalled();
+    expect((await actions.saveProject(null, form({ ...same, ...fields, body: "New text" })))?.ok).toBe(true);
+    expect(projectRevision.create).toHaveBeenCalledWith({ data: { projectId: "w1", snapshot: texts, authorId: "u1" } });
+    expect(projectRevision.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ["oldest"] } } });
+  });
+});
+
 describe("saveSettings", () => {
   it("only accepts web addresses for profiles", async () => {
     const upsert = vi.fn();
@@ -196,6 +223,10 @@ describe("images", () => {
       post: { findMany: vi.fn().mockResolvedValue(posts), update: vi.fn() },
       project: { findMany: vi.fn().mockResolvedValue(projects), update: vi.fn() },
       postRevision: { findMany: vi.fn().mockResolvedValue([{ id: "r1", body: picture }]), update: vi.fn() },
+      projectRevision: {
+        findMany: vi.fn().mockResolvedValue([{ id: "v1", snapshot: { title: "T", body: picture, german: { body: picture } } }]),
+        update: vi.fn(),
+      },
     };
     const db = { ...tables, $transaction: vi.fn((run: (tx: unknown) => unknown) => run(tables)) };
     requireAdmin.mockResolvedValue({ db });
@@ -242,6 +273,7 @@ describe("images", () => {
     expect(db.post.update.mock.calls[0][0]).toEqual({ where: { id: "p1" }, data: { body: swapped, publishedBody: swapped } });
     expect(db.project.update.mock.calls[0][0].data).toEqual({ body: null, german: { title: "T", body: `x ${swapped}` } });
     expect(db.postRevision.update.mock.calls[0][0].data.body).toBe(swapped);
+    expect(db.projectRevision.update.mock.calls[0][0].data.snapshot).toEqual({ title: "T", body: swapped, german: { body: swapped } });
     expect(db.asset.update.mock.calls[0][0].data).not.toHaveProperty("alt");
     expect(updateTag).toHaveBeenCalledWith("post:one");
     expect(updateTag).toHaveBeenCalledWith("project:work");

@@ -7,7 +7,7 @@ export async function GET() {
   const text = `# ${site.name}
 
 > ${site.bio}
-
+${site.availability ? `\n${site.availability}\n` : ""}
 Everything in one file: ${siteUrl("/llms-full.txt")}
 German version of the site: ${siteUrl("/de")}
 
