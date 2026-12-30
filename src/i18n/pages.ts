@@ -81,7 +81,7 @@ const en = {
     text: "Or it never existed. Either way, there is nothing left to find here.",
     back: "Back to the start",
   },
-  cards: { blog: "Notes on the projects I build", privacy: "No cookies. No tracking." },
+  cards: { blog: "Notes on the projects I build", privacy: "No cookies. No adverts." },
   feed: { title: (name: string) => `${name}: blog`, description: "Notes on the projects I build" },
 };
 
@@ -164,7 +164,7 @@ const de: typeof en = {
     text: "Oder es hat sie nie gegeben. So oder so gibt es hier nichts mehr zu finden.",
     back: "Zurück zum Anfang",
   },
-  cards: { blog: "Notizen zu meinen Projekten", privacy: "Keine Cookies. Kein Tracking." },
+  cards: { blog: "Notizen zu meinen Projekten", privacy: "Keine Cookies. Keine Werbung." },
   feed: { title: (name) => `${name}: Blog`, description: "Notizen zu meinen Projekten" },
 };
 

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { DecodeTitles } from "@/components/site/decode";
 import { SiteFooter } from "@/components/site/footer";
+import { VercelAnalytics } from "@/components/site/vercel-analytics";
 import { VisitCounter } from "@/components/site/visit-counter";
 import { getSite, getStages } from "@/features/content/queries";
 import { JsonLd, siteGraph } from "@/features/seo/json-ld";
@@ -20,6 +21,8 @@ export async function SiteShell({ locale, children }: { locale: Locale; children
       {locale === "de" && <StillLearning />}
       <SiteFooter site={site} locale={locale} />
       <VisitCounter />
+      {/* Only the live site has the script, and only its visits should use up the monthly allowance */}
+      {process.env.VERCEL_ENV === "production" && <VercelAnalytics />}
       <DecodeTitles />
       <JsonLd data={siteGraph(site, stages)} />
     </>

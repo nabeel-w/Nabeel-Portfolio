@@ -3,7 +3,8 @@ name: Watch the live site
 # When this fails, GitHub emails whoever last changed the schedule below
 on:
   schedule:
-    - cron: "23 * * * *"
+    # Once a day, after the nightly job. Every run costs requests on the Vercel plan
+    - cron: "23 6 * * *"
   workflow_dispatch:
 
 permissions: {}

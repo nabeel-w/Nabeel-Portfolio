@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { isLate, lastBackup } from "@/features/health/nightly";
 import { getDb } from "@/lib/db";
 
-/** Asked every hour by .github/workflows/watch.yml. Says only whether things work, never why not. */
+/** Asked once a day by .github/workflows/watch.yml. Says only whether things work, never why not. */
 export async function GET() {
   await connection();
   const db = getDb();
