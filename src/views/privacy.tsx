@@ -29,8 +29,8 @@ function English() {
     <div className="prose-room">
       <h2>When you visit</h2>
       <p>
-        This site sets no cookies for visitors, shows no adverts and uses no tracking service. I count visits myself, to see what people
-        read. For each page view I keep:
+        This site sets no cookies for visitors and shows no adverts. Visits are counted twice, to see what people read: by me, and by
+        Vercel, which hosts the site. For each page view I keep:
       </p>
       <ul>
         <li>the page and the time</li>
@@ -42,10 +42,13 @@ function English() {
         The code changes every day, so I can&rsquo;t follow anyone from one day to the next. Your address itself is not saved. I also count
         links you follow to other sites, posts read to the end and how often my CV is opened.
       </p>
+      <p>I delete single visits after 90 days. After that only daily totals are left.</p>
       <p>
-        Single visits are deleted after 90 days. After that only daily totals are left. If your browser sends a &ldquo;Do Not Track&rdquo;
-        or Global Privacy Control signal, nothing is counted.
+        Vercel&rsquo;s counter, Web Analytics, works without cookies too. It gets the address of the page and of the one you came from, the
+        time, your country, region and city, and your type of device, browser and operating system. It recognises a visit by a code made
+        from the request, which is thrown away after 24 hours. I see the totals for the last month. Vercel may keep them for longer.
       </p>
+      <p>If your browser sends a &ldquo;Do Not Track&rdquo; or Global Privacy Control signal, neither of us counts anything.</p>
       <p>
         Your browser remembers that the opening animation has played until you close the tab, and that you turned the sound on until you
         turn it off. Those notes never leave your device.
@@ -77,8 +80,8 @@ function German() {
     <div className="prose-room">
       <h2>Wenn du die Seite besuchst</h2>
       <p>
-        Diese Seite setzt bei Besuchern keine Cookies, zeigt keine Werbung und nutzt keinen Tracking-Dienst. Ich zähle die Besuche selbst,
-        um zu sehen, was gelesen wird. Zu jedem Seitenaufruf speichere ich:
+        Diese Seite setzt bei Besuchern keine Cookies und zeigt keine Werbung. Besuche werden zweimal gezählt, um zu sehen, was gelesen
+        wird: von mir und von Vercel, wo die Seite läuft. Zu jedem Seitenaufruf speichere ich:
       </p>
       <ul>
         <li>die Seite und die Uhrzeit</li>
@@ -91,10 +94,14 @@ function German() {
         gespeichert. Außerdem zähle ich, welchen Links zu anderen Websites du folgst, welche Beiträge bis zum Ende gelesen werden und wie
         oft mein Lebenslauf geöffnet wird.
       </p>
+      <p>Einzelne Besuche lösche ich nach 90 Tagen. Danach bleiben nur Tagessummen übrig.</p>
       <p>
-        Einzelne Besuche werden nach 90 Tagen gelöscht. Danach bleiben nur Tagessummen übrig. Sendet dein Browser ein Signal wie „Do Not
-        Track“ oder Global Privacy Control, wird nichts gezählt.
+        Auch der Zähler von Vercel, Web Analytics, kommt ohne Cookies aus. Er bekommt die Adresse der Seite und die der Seite, von der du
+        kommst, die Uhrzeit, dein Land, deine Region und Stadt sowie die Art deines Geräts, deinen Browser und dein Betriebssystem. Einen
+        Besuch erkennt er an einem Code aus der Anfrage, der nach 24 Stunden verworfen wird. Ich sehe die Summen des letzten Monats. Vercel
+        bewahrt sie eventuell länger auf.
       </p>
+      <p>Sendet dein Browser ein Signal wie „Do Not Track“ oder Global Privacy Control, zählt keiner von uns beiden etwas.</p>
       <p>
         Dein Browser merkt sich, dass die Animation am Anfang schon lief, bis du den Tab schließt, und dass du den Ton eingeschaltet hast,
         bis du ihn wieder ausschaltest. Diese Notizen verlassen dein Gerät nie.
